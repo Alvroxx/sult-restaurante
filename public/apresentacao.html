@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Apresentação Executiva — Novo Site Oficial Sult Restaurante (Rio & Cascais)</title>
-  <meta name="description" content="Vídeo executivo e acesso interativo à proposta de flagship digital bilíngue para o Sult Restaurante — Botafogo (Rio de Janeiro) & Cascais (Portugal)." />
+  <meta name="description" content="Vídeo executivo e acesso interativo à proposta do novo site oficial bilíngue para o Sult Restaurante — Botafogo (Rio de Janeiro) & Cascais (Portugal)." />
   <meta property="og:title" content="Apresentação — Novo Site Oficial Sult Restaurante" />
   <meta property="og:description" content="Experiência bilíngue (PT/EN) unificando Botafogo (Rio de Janeiro) e Cascais (Portugal) no padrão Guia Michelin." />
   <meta property="og:image" content="https://alvroxx.github.io/sult-restaurante/images/salao-01.jpg" />
@@ -17,23 +17,25 @@
   />
   <style>
     :root {
-      --espresso: #0d0b0a;
-      --surface: #171311;
-      --linen: #f4efe6;
-      --brass: #c8a25b;
-      --brass-bright: #e5c78b;
-      --muted: rgba(244, 239, 230, 0.78);
+      --linen: #f5f0e7;
+      --paper: #faf7f1;
+      --ink: #1c1612;
+      --muted: #5a4f46;
+      --terracotta: #9c3621;
+      --terracotta-hover: #7f2a18;
+      --brass: #b8914b;
+      --espresso: #16110e;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
       min-height: 100vh;
-      background: radial-gradient(circle at 50% 0%, #241914 0%, var(--espresso) 58%);
-      color: var(--linen);
+      background-color: var(--linen);
+      color: var(--ink);
       font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
       line-height: 1.55;
-      padding: 28px 20px 64px;
+      padding: 28px 20px 68px;
     }
 
     .container { max-width: 1020px; margin: 0 auto; }
@@ -45,46 +47,48 @@
       justify-content: space-between;
       gap: 16px;
       padding-bottom: 22px;
-      border-bottom: 1px solid rgba(181, 144, 82, 0.24);
+      border-bottom: 1px solid rgba(28, 22, 18, 0.12);
     }
 
     .brand-title {
       font-family: "Cormorant Garamond", Georgia, serif;
-      font-size: 30px;
-      letter-spacing: 0.26em;
+      font-size: 32px;
+      letter-spacing: 0.28em;
       font-weight: 500;
       line-height: 1;
+      color: var(--ink);
     }
 
     .brand-sub {
       margin-top: 6px;
       font-family: "IBM Plex Mono", monospace;
       font-size: 10px;
-      letter-spacing: 0.26em;
+      letter-spacing: 0.24em;
       text-transform: uppercase;
-      color: var(--brass);
+      color: var(--terracotta);
     }
 
     .badge {
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      border: 1px solid rgba(181, 144, 82, 0.42);
-      background: rgba(181, 144, 82, 0.08);
-      color: var(--brass-bright);
+      border: 1px solid rgba(156, 54, 33, 0.28);
+      background: rgba(156, 54, 33, 0.06);
+      color: var(--terracotta);
       padding: 7px 14px;
       border-radius: 999px;
       font-family: "IBM Plex Mono", monospace;
       font-size: 10px;
-      letter-spacing: 0.18em;
+      font-weight: 500;
+      letter-spacing: 0.16em;
       text-transform: uppercase;
     }
 
-    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--brass); }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--terracotta); }
 
     .hero {
       text-align: center;
-      margin: 34px auto 26px;
+      margin: 36px auto 28px;
       max-width: 780px;
     }
 
@@ -93,29 +97,30 @@
       font-size: clamp(36px, 5vw, 56px);
       font-weight: 400;
       line-height: 1.06;
+      color: var(--ink);
       margin-bottom: 14px;
     }
 
-    .hero h1 em { color: var(--brass-bright); font-style: italic; }
+    .hero h1 em { color: var(--terracotta); font-style: italic; }
     .hero p { font-size: 15px; color: var(--muted); }
 
     .video-frame {
-      border-radius: 20px;
+      border-radius: 22px;
       overflow: hidden;
-      border: 1px solid rgba(181, 144, 82, 0.36);
-      background: #090706;
-      box-shadow: 0 32px 92px rgba(0, 0, 0, 0.78), 0 0 60px rgba(181, 144, 82, 0.1);
+      border: 1px solid rgba(28, 22, 18, 0.14);
+      background: var(--espresso);
+      box-shadow: 0 32px 80px -24px rgba(28, 22, 18, 0.32);
     }
 
     video {
       display: block;
       width: 100%;
       aspect-ratio: 16 / 9;
-      background: #090706;
+      background: var(--espresso);
     }
 
     .actions {
-      margin-top: 24px;
+      margin-top: 26px;
       display: flex;
       flex-wrap: wrap;
       justify-content: center;
@@ -140,28 +145,33 @@
       border: 1px solid transparent;
     }
 
-    .btn-primary { background: var(--brass); color: #0d0b0a; box-shadow: 0 12px 32px rgba(200, 162, 91, 0.25); }
-    .btn-primary:hover { background: var(--brass-bright); transform: translateY(-1px); }
+    .btn-primary {
+      background: var(--espresso);
+      color: #ebd09b;
+      box-shadow: 0 14px 32px -12px rgba(22, 17, 14, 0.45);
+    }
+    .btn-primary:hover { background: #2a211b; transform: translateY(-1px); }
 
     .btn-outline {
-      background: rgba(27, 23, 20, 0.92);
-      color: var(--linen);
-      border-color: rgba(181, 144, 82, 0.42);
+      background: var(--paper);
+      color: var(--ink);
+      border-color: rgba(28, 22, 18, 0.2);
     }
-    .btn-outline:hover { border-color: var(--brass-bright); color: var(--brass-bright); transform: translateY(-1px); }
+    .btn-outline:hover { border-color: var(--terracotta); color: var(--terracotta); transform: translateY(-1px); }
 
     .highlights {
-      margin-top: 38px;
+      margin-top: 40px;
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
       gap: 16px;
     }
 
     .card {
-      background: rgba(27, 23, 20, 0.85);
-      border: 1px solid rgba(181, 144, 82, 0.18);
+      background: var(--paper);
+      border: 1px solid rgba(28, 22, 18, 0.1);
       border-radius: 16px;
-      padding: 20px;
+      padding: 22px;
+      box-shadow: 0 14px 34px -26px rgba(28, 22, 18, 0.28);
     }
 
     .card-kicker {
@@ -169,27 +179,27 @@
       font-size: 10px;
       letter-spacing: 0.2em;
       text-transform: uppercase;
-      color: var(--brass);
+      color: var(--terracotta);
       margin-bottom: 8px;
     }
 
     .card h3 {
       font-family: "Cormorant Garamond", Georgia, serif;
-      font-size: 22px;
+      font-size: 23px;
       font-weight: 500;
       margin-bottom: 6px;
-      color: var(--linen);
+      color: var(--ink);
     }
 
     .card p { font-size: 13px; color: var(--muted); }
 
     .footer {
-      margin-top: 40px;
+      margin-top: 44px;
       text-align: center;
       font-family: "IBM Plex Mono", monospace;
       font-size: 11px;
       letter-spacing: 0.12em;
-      color: rgba(246, 241, 231, 0.55);
+      color: #7c7066;
     }
   </style>
 </head>
@@ -202,21 +212,21 @@
       </div>
       <div class="badge">
         <span class="dot"></span>
-        <span>Proposta de Flagship Digital</span>
+        <span>Apresentação do Novo Site Oficial</span>
       </div>
     </header>
 
     <section class="hero">
       <h1>Uma casa digital à altura do <em>Guia Michelin</em>.</h1>
       <p>
-        Apresentação executiva da nova experiência bilíngue (PT / EN) desenhada especialmente para
-        o Sult Restaurante — unificando a matriz em Botafogo (Rio de Janeiro) e a unidade de Cascais (Portugal)
-        com 100% de dados, cardápios e fotografias reais.
+        Assista ao tour de apresentação da nova experiência bilíngue (PT / EN) criada para o
+        Sult Restaurante — unificando Botafogo (Rio de Janeiro) e Cascais (Portugal) com fotos,
+        cardápios e reservas oficiais reais.
       </p>
     </section>
 
     <section class="video-frame">
-      <video controls playsinline preload="metadata" poster="./images/salao-01.jpg">
+      <video controls playsinline preload="metadata" poster="./images/banner-contato.jpg">
         <source src="./apresentacao-sult-restaurante.mp4" type="video/mp4" />
         Seu navegador não suporta reprodução de vídeo HTML5.
       </video>
@@ -224,7 +234,7 @@
 
     <section class="actions">
       <a class="btn btn-primary" href="./">
-        Explorar Site Interativo Completo ↗
+        Abrir Site Interativo Completo ↗
       </a>
       <a class="btn btn-outline" href="./apresentacao-sult-restaurante.mp4" download="apresentacao-sult-restaurante.mp4">
         Baixar Vídeo (MP4)
@@ -241,19 +251,19 @@
         <p>Alternância instantânea entre Botafogo (R$ + GetIn) e Cascais (€ + TheFork), valorizando a força internacional da marca.</p>
       </article>
       <article class="card">
-        <div class="card-kicker">02 · Turismo & SEO</div>
+        <div class="card-kicker">02 · Turismo & Google</div>
         <h3>Bilíngue Nativo (PT / EN)</h3>
-        <p>Construído para captar reservas de turistas do Guia Michelin e 50 Best Discovery direto no Google, sem depender só do Instagram.</p>
+        <p>Desenhado para captar reservas de turistas do Guia Michelin e 50 Best Discovery direto no Google, além do Instagram.</p>
       </article>
       <article class="card">
         <div class="card-kicker">03 · Receita Direta</div>
         <h3>Eventos Privados & Buyouts</h3>
-        <p>Concierge interativo para grupos de 12 a 60 convidados e jantares corporativos com envio estruturado direto no WhatsApp da unidade.</p>
+        <p>Concierge interativo para grupos de 12 a 60 convidados e jantares corporativos com envio estruturado direto no WhatsApp da casa.</p>
       </article>
       <article class="card">
         <div class="card-kicker">04 · Autenticidade</div>
         <h3>100% Real do Sult</h3>
-        <p>Paleta terracota e linho extraída do salão real, pratos verificados e fotografias oficiais da casa.</p>
+        <p>Fotografias oficiais do salão e da cozinha, pratos e valores verificados e status de funcionamento em tempo real.</p>
       </article>
     </section>
 
