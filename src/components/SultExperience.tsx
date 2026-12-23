@@ -1,7 +1,13 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import React, { useEffect, useRef, useState } from "react";
+import {
+  AnimatePresence,
+  motion,
+  useScroll,
+  useSpring,
+  useTransform,
+} from "framer-motion";
 import {
   ArrowDown,
   ArrowUpRight,
@@ -34,6 +40,7 @@ import {
 import { assetUrl } from "@/lib/asset";
 
 const EASE_EDITORIAL = [0.22, 1, 0.36, 1] as const;
+const EASE_CURTAIN = [0.76, 0, 0.24, 1] as const;
 
 function getUnitLiveStatus(
   unitId: UnitId,
@@ -95,7 +102,6 @@ function getUnitLiveStatus(
       };
     }
 
-    // Cascais (PT)
     const isSat = weekday === "Sat";
     const isSun = weekday === "Sun";
     const isFri = weekday === "Fri";
@@ -124,6 +130,44 @@ function getUnitLiveStatus(
   }
 }
 
+/** Kinetic masked word-by-word reveal for cinematic headlines */
+function KineticLine({
+  text,
+  baseDelay = 0,
+  className = "",
+  wordClassName = "",
+}: {
+  text: string;
+  baseDelay?: number;
+  className?: string;
+  wordClassName?: string;
+}) {
+  const words = text.split(" ");
+  return (
+    <span className={`block ${className}`}>
+      {words.map((word, idx) => (
+        <span
+          key={`${word}-${idx}`}
+          className="mr-[0.23em] inline-block overflow-hidden pb-[0.08em] align-bottom last:mr-0"
+        >
+          <motion.span
+            className={`inline-block ${wordClassName}`}
+            initial={{ y: "115%", opacity: 0, rotateZ: 1.8 }}
+            animate={{ y: "0%", opacity: 1, rotateZ: 0 }}
+            transition={{
+              duration: 0.85,
+              delay: baseDelay + idx * 0.07,
+              ease: EASE_EDITORIAL,
+            }}
+          >
+            {word}
+          </motion.span>
+        </span>
+      ))}
+    </span>
+  );
+}
+
 export default function SultExperience() {
   const [locale, setLocale] = useState<Locale>("pt");
   const [activeUnit, setActiveUnit] = useState<UnitId>("rio");
@@ -133,6 +177,7 @@ export default function SultExperience() {
   const [scrolled, setScrolled] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  const [showCurtain, setShowCurtain] = useState(true);
   const [liveStatus, setLiveStatus] = useState<{
     isOpen: boolean;
     label: string;
@@ -147,6 +192,33 @@ export default function SultExperience() {
   const [eventNotes, setEventNotes] = useState("");
   const [eventSubmitted, setEventSubmitted] = useState(false);
 
+  // Scroll-linked motion refs
+  const heroRef = useRef<HTMLElement | null>(null);
+  const storyRef = useRef<HTMLElement | null>(null);
+
+  const { scrollYProgress: pageProgress } = useScroll();
+  const smoothProgress = useSpring(pageProgress, {
+    stiffness: 120,
+    damping: 26,
+    restDelta: 0.001,
+  });
+
+  const { scrollYProgress: heroScroll } = useScroll({
+    target: heroRef,
+    offset: ["start start", "end start"],
+  });
+  const heroVideoY = useTransform(heroScroll, [0, 1], ["0%", "18%"]);
+  const heroVideoScale = useTransform(heroScroll, [0, 1], [1.02, 1.14]);
+  const heroContentY = useTransform(heroScroll, [0, 1], ["0%", "22%"]);
+  const heroContentOpacity = useTransform(heroScroll, [0, 0.75], [1, 0.12]);
+
+  const { scrollYProgress: storyScroll } = useScroll({
+    target: storyRef,
+    offset: ["start end", "end start"],
+  });
+  const storyImgLeftY = useTransform(storyScroll, [0, 1], [24, -24]);
+  const storyImgRightY = useTransform(storyScroll, [0, 1], [-18, 28]);
+
   const unit = UNITS[activeUnit];
   const activeCategory =
     unit.categories.find((c) => c.id === activeCategoryId) ??
@@ -157,6 +229,12 @@ export default function SultExperience() {
     const preferredIdx = UNITS[nextUnit].categories.length > 1 ? 1 : 0;
     setActiveCategoryId(UNITS[nextUnit].categories[preferredIdx].id);
   };
+
+  // Swift luxury opening curtain (~0.85s) so first visit feels theatrical without ever delaying UX
+  useEffect(() => {
+    const timer = window.setTimeout(() => setShowCurtain(false), 850);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     setLiveStatus(getUnitLiveStatus(activeUnit, locale));
@@ -212,6 +290,57 @@ export default function SultExperience() {
   return (
     <div className="min-h-screen bg-[#0D0B0A] text-[#F4EFE6]">
       {/* =========================================================
+          THEATRICAL OPENING CURTAIN (Parts upward smoothly at 0.85s)
+         ========================================================= */}
+      <AnimatePresence>
+        {showCurtain && (
+          <motion.div
+            aria-hidden="true"
+            initial={{ y: "0%" }}
+            exit={{
+              y: "-100%",
+              transition: { duration: 0.85, ease: EASE_CURTAIN },
+            }}
+            className="fixed inset-0 z-[120] flex flex-col items-center justify-center bg-[#0D0B0A]"
+          >
+            <div className="overflow-hidden">
+              <motion.p
+                initial={{ y: "100%", opacity: 0 }}
+                animate={{ y: "0%", opacity: 1 }}
+                transition={{ duration: 0.55, ease: EASE_EDITORIAL }}
+                className="font-serif text-5xl font-medium tracking-[0.36em] text-[#E5C78B] sm:text-6xl"
+              >
+                SULT
+              </motion.p>
+            </div>
+            <motion.div
+              initial={{ scaleX: 0, opacity: 0 }}
+              animate={{ scaleX: 1, opacity: 1 }}
+              transition={{ duration: 0.65, delay: 0.15, ease: EASE_EDITORIAL }}
+              className="mt-5 h-px w-44 origin-center bg-gradient-to-r from-transparent via-[#C8A25B] to-transparent"
+            />
+            <motion.p
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 0.85, y: 0 }}
+              transition={{ duration: 0.5, delay: 0.25, ease: EASE_EDITORIAL }}
+              className="mt-4 font-mono text-[10px] uppercase tracking-[0.34em] text-[#F4EFE6]/75"
+            >
+              RIO DE JANEIRO · CASCAIS
+            </motion.p>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* =========================================================
+          TOP GOLD READING PROGRESS HAIRLINE
+         ========================================================= */}
+      <motion.div
+        aria-hidden="true"
+        style={{ scaleX: smoothProgress }}
+        className="fixed inset-x-0 top-0 z-[60] h-[2px] origin-left bg-gradient-to-r from-[#A63A24] via-[#C8A25B] to-[#FFF2D3]"
+      />
+
+      {/* =========================================================
           TOP EDITORIAL HEADER (Obsidian Glass + Champagne Brass)
          ========================================================= */}
       <header
@@ -222,7 +351,6 @@ export default function SultExperience() {
         }`}
       >
         <div className="mx-auto flex max-w-7xl items-center justify-between px-5 sm:px-8 lg:px-12">
-          {/* Brand Wordmark */}
           <a
             href="#inicio"
             className="group flex items-center gap-3.5 focus:outline-none"
@@ -237,7 +365,6 @@ export default function SultExperience() {
             </span>
           </a>
 
-          {/* Primary Navigation */}
           <nav
             aria-label="Navegação principal"
             className="hidden items-center gap-7 lg:flex"
@@ -253,14 +380,13 @@ export default function SultExperience() {
               <a
                 key={item.href}
                 href={item.href}
-                className="text-[11px] font-medium uppercase tracking-[0.2em] text-[#F4EFE6]/78 transition-colors hover:text-[#E5C78B]"
+                className="relative py-1 text-[11px] font-medium uppercase tracking-[0.2em] text-[#F4EFE6]/78 transition-colors hover:text-[#E5C78B] after:absolute after:inset-x-0 after:bottom-0 after:h-px after:origin-left after:scale-x-0 after:bg-[#C8A25B] after:transition-transform after:duration-300 hover:after:scale-x-100"
               >
                 {t(item.label)}
               </a>
             ))}
           </nav>
 
-          {/* Right Controls: PT | EN + Champagne Gold CTA */}
           <div className="flex items-center gap-3">
             <div
               role="group"
@@ -297,7 +423,7 @@ export default function SultExperience() {
               href={unit.bookingUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="hidden items-center gap-1.5 rounded-full bg-[#C8A25B] px-5 py-2.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#0D0B0A] shadow-[0_8px_28px_rgba(200,162,91,0.28)] transition-all hover:bg-[#E5C78B] sm:inline-flex"
+              className="hidden items-center gap-1.5 rounded-full bg-[#C8A25B] px-5 py-2.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#0D0B0A] shadow-[0_8px_28px_rgba(200,162,91,0.28)] transition-all hover:scale-[1.02] hover:bg-[#E5C78B] sm:inline-flex"
             >
               <span>{t(COPY.nav.reserve)}</span>
               <ArrowUpRight className="h-3.5 w-3.5" />
@@ -318,7 +444,6 @@ export default function SultExperience() {
           </div>
         </div>
 
-        {/* Mobile Drawer */}
         <AnimatePresence>
           {mobileNavOpen && (
             <motion.div
@@ -373,91 +498,144 @@ export default function SultExperience() {
       </header>
 
       {/* =========================================================
-          CHAPTER 1: CINEMATIC FULL-BLEED HERO (Obsidian + Gold)
+          CHAPTER 1: CINEMATIC FULL-BLEED VIDEO HERO + KINETIC TYPE
          ========================================================= */}
       <section
         id="inicio"
+        ref={heroRef}
         className="relative flex min-h-[100svh] flex-col justify-between overflow-hidden"
       >
-        {/* Real Sult Interior Photo + Dramatic Cinematic Vignette */}
-        <div className="pointer-events-none absolute inset-0 overflow-hidden">
-          <img
-            src={assetUrl("/images/salao-01.jpg")}
-            alt="Salão oficial do Sult Restaurante com banquetas terracota, linho branco e luminárias de latão"
-            className="animate-hero-drift h-full w-full object-cover object-center"
-          />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#0D0B0A]/94 via-[#0D0B0A]/68 to-[#0D0B0A]/36" />
+        {/* Looping Real Sult Cinema Background Video with Scroll Parallax */}
+        <motion.div
+          style={{ y: heroVideoY, scale: heroVideoScale }}
+          className="pointer-events-none absolute inset-0 overflow-hidden will-change-transform"
+        >
+          <video
+            autoPlay
+            muted
+            loop
+            playsInline
+            preload="auto"
+            poster={assetUrl("/images/salao-01.jpg")}
+            className="h-full w-full object-cover object-center"
+          >
+            <source
+              src={assetUrl("/videos/sult-hero-reel.mp4")}
+              type="video/mp4"
+            />
+          </video>
+
+          {/* Warm Candlelight Breathing Glow + Directional Cinema Vignette */}
+          <div className="animate-candle-breathe absolute -right-24 top-1/4 h-[520px] w-[520px] rounded-full bg-[#C8A25B]/18 blur-[140px]" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#0D0B0A]/94 via-[#0D0B0A]/64 to-[#0D0B0A]/30" />
           <div className="absolute inset-0 bg-gradient-to-t from-[#0D0B0A] via-transparent to-[#0D0B0A]/68" />
-        </div>
+          <div className="cinema-vignette absolute inset-0" />
+        </motion.div>
 
         <div className="h-24 sm:h-28" />
 
-        {/* Center Editorial Copy */}
-        <div className="relative z-10 mx-auto my-auto w-full max-w-7xl px-5 py-10 sm:px-8 lg:px-12">
-          <motion.div
-            initial={{ opacity: 0, y: 24 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.9, ease: EASE_EDITORIAL }}
-            className="max-w-3xl"
-          >
-            {/* Michelin Pill Crest */}
-            <div className="inline-flex items-center gap-2.5 rounded-full border border-[#C8A25B]/38 bg-[#0D0B0A]/72 px-4 py-1.5 backdrop-blur-md">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#C8A25B]" />
+        {/* Kinetic Center Editorial Copy with Scroll Parallax */}
+        <motion.div
+          style={{ y: heroContentY, opacity: heroContentOpacity }}
+          className="relative z-10 mx-auto my-auto w-full max-w-7xl px-5 py-10 sm:px-8 lg:px-12"
+        >
+          <div className="max-w-4xl">
+            {/* Animated Michelin Crest */}
+            <motion.div
+              initial={{ opacity: 0, y: 14, scale: 0.96 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              transition={{ duration: 0.7, delay: 0.65, ease: EASE_EDITORIAL }}
+              className="inline-flex items-center gap-2.5 rounded-full border border-[#C8A25B]/42 bg-[#0D0B0A]/72 px-4 py-1.5 backdrop-blur-md"
+            >
+              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#E5C78B]" />
               <span className="font-mono text-[10px] font-medium uppercase tracking-[0.24em] text-[#E5C78B] sm:text-[11px]">
                 {t(COPY.hero.kicker)}
               </span>
-            </div>
+            </motion.div>
 
-            <h1 className="mt-7 font-serif text-[48px] font-light leading-[0.97] tracking-[-0.015em] text-[#F4EFE6] sm:text-[68px] lg:text-[86px]">
-              <span className="block">{t(COPY.hero.headlineLine1)}</span>
-              <span className="mt-1 block italic font-normal text-[#E5C78B]">
-                {t(COPY.hero.headlineLine2)}
-              </span>
+            {/* Kinetic Word-by-Word Masked Headline (re-triggers smoothly on PT/EN toggle!) */}
+            <h1
+              key={`hero-h1-${locale}`}
+              className="mt-7 font-serif text-[46px] font-light leading-[0.98] tracking-[-0.015em] text-[#F4EFE6] sm:text-[66px] lg:text-[84px]"
+            >
+              <KineticLine
+                text={t(COPY.hero.headlineLine1)}
+                baseDelay={0.75}
+              />
+              <KineticLine
+                text={t(COPY.hero.headlineLine2)}
+                baseDelay={1.15}
+                className="mt-1 italic font-normal"
+                wordClassName="text-gold-shimmer"
+              />
             </h1>
 
-            <p className="mt-7 max-w-xl text-[15px] font-light leading-[1.8] text-[#F4EFE6]/84 sm:text-[17px]">
-              {t(COPY.hero.lead)}
-            </p>
+            {/* Sweeping Gold Accent Rule */}
+            <motion.div
+              initial={{ scaleX: 0, opacity: 0 }}
+              animate={{ scaleX: 1, opacity: 1 }}
+              transition={{ duration: 0.95, delay: 1.35, ease: EASE_EDITORIAL }}
+              className="mt-6 h-px w-36 origin-left bg-gradient-to-r from-[#C8A25B] via-[#E5C78B] to-transparent"
+            />
 
-            {/* Primary Actions — Champagne Brass + Glass Outline + Events */}
-            <div className="mt-9 flex flex-wrap items-center gap-3">
+            <motion.p
+              key={`hero-lead-${locale}`}
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.85, delay: 1.42, ease: EASE_EDITORIAL }}
+              className="mt-6 max-w-xl text-[15px] font-light leading-[1.8] text-[#F4EFE6]/86 sm:text-[17px]"
+            >
+              {t(COPY.hero.lead)}
+            </motion.p>
+
+            {/* Primary Actions — Single Clean Row on Desktop with Gold Sheen */}
+            <motion.div
+              initial={{ opacity: 0, y: 18 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.85, delay: 1.58, ease: EASE_EDITORIAL }}
+              className="mt-9 flex flex-wrap items-center gap-3"
+            >
               <a
                 href={unit.bookingUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="group inline-flex items-center gap-2 rounded-full bg-[#C8A25B] px-6 py-3.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#0D0B0A] shadow-[0_14px_40px_rgba(200,162,91,0.32)] transition-all duration-300 hover:bg-[#E5C78B]"
+                className="btn-gold-sheen group relative inline-flex items-center gap-2 overflow-hidden rounded-full bg-[#C8A25B] px-6 py-3.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#0D0B0A] shadow-[0_14px_40px_rgba(200,162,91,0.34)] transition-all duration-300 hover:scale-[1.02] hover:bg-[#E5C78B]"
               >
-                <span>
+                <span className="relative z-10">
                   {activeUnit === "rio"
                     ? t(COPY.hero.ctaReserveRio)
                     : t(COPY.hero.ctaReserveCascais)}
                 </span>
-                <ArrowUpRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                <ArrowUpRight className="relative z-10 h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
               </a>
 
               <a
                 href="#cardapio"
-                className="inline-flex items-center gap-2 rounded-full border border-[#F4EFE6]/30 bg-[#0D0B0A]/55 px-5 py-3.5 text-[11px] font-medium uppercase tracking-[0.18em] text-[#F4EFE6] backdrop-blur-sm transition-all duration-300 hover:border-[#C8A25B] hover:text-[#E5C78B]"
+                className="inline-flex items-center gap-2 rounded-full border border-[#F4EFE6]/32 bg-[#0D0B0A]/55 px-5 py-3.5 text-[11px] font-medium uppercase tracking-[0.18em] text-[#F4EFE6] backdrop-blur-sm transition-all duration-300 hover:scale-[1.02] hover:border-[#C8A25B] hover:text-[#E5C78B]"
               >
                 <span>{t(COPY.hero.ctaMenu)}</span>
-                <ArrowDown className="h-3.5 w-3.5" />
+                <ArrowDown className="h-3.5 w-3.5 animate-bounce" />
               </a>
 
               <a
                 href="#eventos"
-                className="inline-flex items-center gap-2 rounded-full border border-[#C8A25B]/38 bg-[#0D0B0A]/55 px-5 py-3.5 text-[11px] font-medium uppercase tracking-[0.18em] text-[#E5C78B] backdrop-blur-sm transition-all duration-300 hover:border-[#E5C78B] hover:bg-[#C8A25B]/15"
+                className="inline-flex items-center gap-2 rounded-full border border-[#C8A25B]/40 bg-[#0D0B0A]/55 px-5 py-3.5 text-[11px] font-medium uppercase tracking-[0.18em] text-[#E5C78B] backdrop-blur-sm transition-all duration-300 hover:scale-[1.02] hover:border-[#E5C78B] hover:bg-[#C8A25B]/15"
               >
                 <Sparkles className="h-3.5 w-3.5" />
                 <span>{t(COPY.nav.events)}</span>
               </a>
-            </div>
-          </motion.div>
-        </div>
+            </motion.div>
+          </div>
+        </motion.div>
 
         {/* Bottom Architectural Dual-Unit & Live Status Bar */}
-        <div className="relative z-10 border-t border-[#C8A25B]/20 bg-[#0D0B0A]/82 backdrop-blur-md">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.85, delay: 1.7, ease: EASE_EDITORIAL }}
+          className="relative z-10 border-t border-[#C8A25B]/20 bg-[#0D0B0A]/82 backdrop-blur-md"
+        >
           <div className="mx-auto flex max-w-7xl flex-col gap-4 px-5 py-4 sm:px-8 lg:flex-row lg:items-center lg:justify-between lg:px-12">
-            {/* Interactive Rio | Cascais Selector Pills */}
             <div className="flex flex-wrap items-center gap-3">
               {(["rio", "cascais"] as UnitId[]).map((id, idx) => {
                 const u = UNITS[id];
@@ -468,18 +646,16 @@ export default function SultExperience() {
                     type="button"
                     data-testid={`hero-unit-${id}`}
                     onClick={() => handleUnitChange(id)}
-                    className={`flex cursor-pointer items-center gap-2.5 rounded-full border px-4 py-2 text-left transition-all ${
+                    className={`flex cursor-pointer items-center gap-2.5 rounded-full border px-4 py-2 text-left transition-all duration-300 ${
                       selected
-                        ? "border-[#C8A25B] bg-[#C8A25B]/16 text-[#F4EFE6]"
+                        ? "border-[#C8A25B] bg-[#C8A25B]/18 text-[#F4EFE6] shadow-[0_0_20px_rgba(200,162,91,0.16)]"
                         : "border-[#F4EFE6]/14 bg-transparent text-[#F4EFE6]/65 hover:border-[#C8A25B]/45 hover:text-[#F4EFE6]"
                     }`}
                   >
                     <span className="font-mono text-[10px] tracking-[0.18em] text-[#C8A25B]">
                       0{idx + 1}
                     </span>
-                    <span className="text-xs font-medium">
-                      Sult {u.city}
-                    </span>
+                    <span className="text-xs font-medium">Sult {u.city}</span>
                     <span className="hidden text-[11px] text-[#F4EFE6]/55 sm:inline">
                       · {u.address}
                     </span>
@@ -488,29 +664,37 @@ export default function SultExperience() {
               })}
             </div>
 
-            {/* Real-Time Operating Status Indicator */}
             {liveStatus && (
               <div className="inline-flex items-center gap-2.5 text-xs font-medium text-[#E5C78B]">
-                <span
-                  className={`h-2 w-2 rounded-full ${
-                    liveStatus.isOpen
-                      ? "bg-emerald-400 shadow-[0_0_12px_rgba(52,211,153,0.85)]"
-                      : "bg-[#C8A25B]"
-                  }`}
-                />
+                <span className="relative flex h-2.5 w-2.5">
+                  {liveStatus.isOpen && (
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+                  )}
+                  <span
+                    className={`relative inline-flex h-2.5 w-2.5 rounded-full ${
+                      liveStatus.isOpen ? "bg-emerald-400" : "bg-[#C8A25B]"
+                    }`}
+                  />
+                </span>
                 <span>{liveStatus.label}</span>
               </div>
             )}
           </div>
-        </div>
+        </motion.div>
       </section>
 
       {/* =========================================================
-          CHAPTER 2: INTERNATIONAL ACCOLADES (Dark Luxury Obsidian)
+          CHAPTER 2: INTERNATIONAL ACCOLADES (Staggered Cascade)
          ========================================================= */}
       <section className="relative border-b border-[#C8A25B]/15 bg-[#14100E] py-14 sm:py-16">
         <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-12">
-          <div className="mb-8 flex items-center gap-4">
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.3 }}
+            transition={{ duration: 0.7, ease: EASE_EDITORIAL }}
+            className="mb-8 flex items-center gap-4"
+          >
             <Award className="h-4 w-4 text-[#C8A25B]" />
             <p className="font-mono text-[11px] font-medium uppercase tracking-[0.28em] text-[#C8A25B]">
               {locale === "pt"
@@ -518,13 +702,22 @@ export default function SultExperience() {
                 : "International & National Accolades"}
             </p>
             <div className="hairline-brass flex-1 opacity-60" />
-          </div>
+          </motion.div>
 
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {AWARDS.map((award) => (
-              <div
+            {AWARDS.map((award, idx) => (
+              <motion.div
                 key={award.institution + award.region}
-                className="group rounded-xl border border-[#F4EFE6]/10 bg-[#0D0B0A]/70 p-6 transition-all duration-300 hover:border-[#C8A25B]/45 hover:bg-[#171210]"
+                initial={{ opacity: 0, y: 24 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.25 }}
+                transition={{
+                  duration: 0.7,
+                  delay: idx * 0.09,
+                  ease: EASE_EDITORIAL,
+                }}
+                whileHover={{ y: -5 }}
+                className="group rounded-xl border border-[#F4EFE6]/10 bg-[#0D0B0A]/70 p-6 transition-colors duration-300 hover:border-[#C8A25B]/50 hover:bg-[#171210] hover:shadow-[0_18px_40px_-20px_rgba(200,162,91,0.28)]"
               >
                 <p className="font-mono text-[10px] font-medium uppercase tracking-[0.24em] text-[#C8A25B]">
                   {award.region}
@@ -535,26 +728,26 @@ export default function SultExperience() {
                 <p className="mt-2 text-xs text-[#F4EFE6]/65">
                   {award.institution}
                 </p>
-              </div>
+              </motion.div>
             ))}
           </div>
         </div>
       </section>
 
       {/* =========================================================
-          CHAPTER 3: A CASA / MANIFESTO (Warm Travertine Contrast!)
+          CHAPTER 3: A CASA / MANIFESTO (Opposing Scroll Parallax)
          ========================================================= */}
       <section
         id="casa"
+        ref={storyRef}
         className="scroll-mt-20 bg-[#F4EFE6] py-24 text-[#1A1512] sm:py-32"
       >
         <div className="mx-auto grid max-w-7xl items-center gap-14 px-5 sm:px-8 lg:grid-cols-12 lg:gap-16 lg:px-12">
-          {/* Editorial Story Copy */}
           <motion.div
-            initial={{ opacity: 0, y: 24 }}
+            initial={{ opacity: 0, y: 28 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, amount: 0.2 }}
-            transition={{ duration: 0.8, ease: EASE_EDITORIAL }}
+            transition={{ duration: 0.85, ease: EASE_EDITORIAL }}
             className="lg:col-span-6"
           >
             <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.28em] text-[#A63A24]">
@@ -579,46 +772,61 @@ export default function SultExperience() {
             </blockquote>
 
             <div className="mt-10 grid grid-cols-3 gap-6 border-t border-[#1A1512]/14 pt-8">
-              {COPY.story.stats.map((st) => (
-                <div key={st.value}>
+              {COPY.story.stats.map((st, idx) => (
+                <motion.div
+                  key={st.value}
+                  initial={{ opacity: 0, y: 16 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{
+                    duration: 0.65,
+                    delay: idx * 0.1,
+                    ease: EASE_EDITORIAL,
+                  }}
+                >
                   <p className="font-serif text-4xl font-medium text-[#A63A24]">
                     {st.value}
                   </p>
                   <p className="mt-1 text-xs leading-snug text-[#5A4F46]">
                     {t(st.label)}
                   </p>
-                </div>
+                </motion.div>
               ))}
             </div>
           </motion.div>
 
-          {/* Overlapping Real Sult Diptych + Leadership Signature Card */}
-          <motion.div
-            initial={{ opacity: 0, y: 28 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.2 }}
-            transition={{ duration: 0.9, ease: EASE_EDITORIAL }}
-            className="relative lg:col-span-6"
-          >
+          {/* Opposing Parallax Real Sult Diptych */}
+          <div className="relative lg:col-span-6">
             <div className="grid grid-cols-12 items-end gap-4 sm:gap-5">
-              <div className="col-span-7 overflow-hidden rounded-2xl shadow-[0_28px_60px_-20px_rgba(26,21,18,0.34)]">
+              <motion.div
+                style={{ y: storyImgLeftY }}
+                className="col-span-7 overflow-hidden rounded-2xl shadow-[0_28px_60px_-20px_rgba(26,21,18,0.34)] will-change-transform"
+              >
                 <img
                   src={assetUrl("/images/salao-02.jpg")}
                   alt="Letreiro arquitetônico SULT sobre azulejos ocres"
-                  className="aspect-[3/4] w-full object-cover transition-transform duration-700 hover:scale-[1.03]"
+                  className="aspect-[3/4] w-full object-cover transition-transform duration-700 hover:scale-[1.04]"
                 />
-              </div>
-              <div className="col-span-5 -mb-5 overflow-hidden rounded-2xl border-4 border-[#F4EFE6] shadow-[0_28px_60px_-20px_rgba(26,21,18,0.42)]">
+              </motion.div>
+              <motion.div
+                style={{ y: storyImgRightY }}
+                className="col-span-5 -mb-5 overflow-hidden rounded-2xl border-4 border-[#F4EFE6] shadow-[0_28px_60px_-20px_rgba(26,21,18,0.42)] will-change-transform"
+              >
                 <img
                   src={assetUrl("/images/prato-06.jpg")}
                   alt="Charcutaria italiana servida na tábua de madeira gravada SULT"
-                  className="aspect-[3/4] w-full object-cover transition-transform duration-700 hover:scale-[1.04]"
+                  className="aspect-[3/4] w-full object-cover transition-transform duration-700 hover:scale-[1.05]"
                 />
-              </div>
+              </motion.div>
             </div>
 
-            {/* Leadership Signature Card */}
-            <div className="mt-9 rounded-2xl border border-[#1A1512]/10 bg-[#EAE2D4] p-5 shadow-md">
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.3 }}
+              transition={{ duration: 0.75, ease: EASE_EDITORIAL }}
+              className="mt-10 rounded-2xl border border-[#1A1512]/10 bg-[#EAE2D4] p-5 shadow-md"
+            >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.24em] text-[#A63A24]">
                   {locale === "pt"
@@ -653,8 +861,8 @@ export default function SultExperience() {
                   ? "Fundador à frente da expansão internacional em Cascais e chef sócia eleita Chef Revelação comandando a cozinha carioca em Botafogo."
                   : "Founder leading international expansion in Cascais alongside partner-chef Júlia Lottus commanding the Rio de Janeiro flagship."}
               </p>
-            </div>
-          </motion.div>
+            </motion.div>
+          </div>
         </div>
       </section>
 
@@ -665,15 +873,19 @@ export default function SultExperience() {
         id="cardapio"
         className="scroll-mt-20 relative overflow-hidden bg-[#0D0B0A] py-24 text-[#F4EFE6] sm:py-32"
       >
-        {/* Subtle Candlelight Ambient Glow */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-24 right-0 h-[440px] w-[440px] rounded-full bg-[#A63A24]/14 blur-[150px]"
+          className="animate-candle-breathe pointer-events-none absolute -top-24 right-0 h-[440px] w-[440px] rounded-full bg-[#A63A24]/16 blur-[150px]"
         />
 
         <div className="relative mx-auto max-w-7xl px-5 sm:px-8 lg:px-12">
-          {/* Header + Rio/Cascais Switch */}
-          <div className="flex flex-col justify-between gap-8 lg:flex-row lg:items-end">
+          <motion.div
+            initial={{ opacity: 0, y: 24 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.25 }}
+            transition={{ duration: 0.8, ease: EASE_EDITORIAL }}
+            className="flex flex-col justify-between gap-8 lg:flex-row lg:items-end"
+          >
             <div className="max-w-2xl">
               <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.28em] text-[#C8A25B]">
                 {t(COPY.menu.kicker)}
@@ -686,11 +898,11 @@ export default function SultExperience() {
               </p>
             </div>
 
-            {/* Dual Country Switcher (Obsidian & Champagne Gold) */}
+            {/* Spring-Sliding Dual Country Switcher */}
             <div
               role="tablist"
               aria-label="Selecionar unidade do cardápio"
-              className="inline-flex self-start rounded-full border border-[#C8A25B]/35 bg-[#171311] p-1 lg:self-end"
+              className="relative inline-flex self-start rounded-full border border-[#C8A25B]/35 bg-[#171311] p-1 lg:self-end"
             >
               {(["rio", "cascais"] as UnitId[]).map((id) => {
                 const isSelected = activeUnit === id;
@@ -702,20 +914,33 @@ export default function SultExperience() {
                     data-testid={`menu-unit-${id}`}
                     aria-selected={isSelected}
                     onClick={() => handleUnitChange(id)}
-                    className={`cursor-pointer rounded-full px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.16em] transition-all duration-300 ${
+                    className={`relative cursor-pointer rounded-full px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.16em] transition-colors duration-300 ${
                       isSelected
-                        ? "bg-[#C8A25B] text-[#0D0B0A] shadow-[0_0_24px_rgba(200,162,91,0.3)]"
+                        ? "text-[#0D0B0A]"
                         : "text-[#F4EFE6]/70 hover:text-[#F4EFE6]"
                     }`}
                   >
-                    {id === "rio" ? "Rio de Janeiro (R$)" : "Cascais (€)"}
+                    {isSelected && (
+                      <motion.span
+                        layoutId="activeUnitPill"
+                        transition={{
+                          type: "spring",
+                          stiffness: 380,
+                          damping: 30,
+                        }}
+                        className="absolute inset-0 rounded-full bg-[#C8A25B] shadow-[0_0_24px_rgba(200,162,91,0.34)]"
+                      />
+                    )}
+                    <span className="relative z-10">
+                      {id === "rio" ? "Rio de Janeiro (R$)" : "Cascais (€)"}
+                    </span>
                   </button>
                 );
               })}
             </div>
-          </div>
+          </motion.div>
 
-          {/* Category Filter Tabs */}
+          {/* Spring-Sliding Category Filter Tabs */}
           <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border-b border-[#F4EFE6]/12 pb-5">
             <div className="flex flex-wrap gap-2 sm:gap-3">
               {unit.categories.map((cat) => {
@@ -726,13 +951,24 @@ export default function SultExperience() {
                     type="button"
                     data-testid={`menu-cat-${cat.id}`}
                     onClick={() => setActiveCategoryId(cat.id)}
-                    className={`cursor-pointer rounded-full px-5 py-2.5 text-xs font-medium uppercase tracking-[0.18em] transition-all duration-300 ${
+                    className={`relative cursor-pointer rounded-full px-5 py-2.5 text-xs font-medium uppercase tracking-[0.18em] transition-colors duration-300 ${
                       isSelected
-                        ? "bg-[#C8A25B] font-semibold text-[#0D0B0A] shadow-[0_0_24px_rgba(200,162,91,0.28)]"
+                        ? "font-semibold text-[#0D0B0A]"
                         : "border border-[#F4EFE6]/15 bg-[#171311]/75 text-[#F4EFE6]/75 hover:border-[#C8A25B]/45 hover:text-[#F4EFE6]"
                     }`}
                   >
-                    {t(cat.label)}
+                    {isSelected && (
+                      <motion.span
+                        layoutId="activeCategoryPill"
+                        transition={{
+                          type: "spring",
+                          stiffness: 380,
+                          damping: 30,
+                        }}
+                        className="absolute inset-0 rounded-full bg-[#C8A25B] shadow-[0_0_24px_rgba(200,162,91,0.28)]"
+                      />
+                    )}
+                    <span className="relative z-10">{t(cat.label)}</span>
                   </button>
                 );
               })}
@@ -756,17 +992,19 @@ export default function SultExperience() {
           <AnimatePresence mode="wait">
             <motion.div
               key={`${activeUnit}-${activeCategory.id}`}
-              initial={{ opacity: 0, y: 14 }}
+              initial={{ opacity: 0, y: 18 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              transition={{ duration: 0.35, ease: EASE_EDITORIAL }}
+              exit={{ opacity: 0, y: -12 }}
+              transition={{ duration: 0.4, ease: EASE_EDITORIAL }}
               className="mt-12 grid grid-cols-1 items-start gap-10 lg:grid-cols-12 lg:gap-12"
             >
-              {/* Left: Sticky Curated Dish Card */}
               <div className="lg:sticky lg:top-28 lg:col-span-5">
                 <div className="overflow-hidden rounded-2xl border border-[#C8A25B]/25 bg-[#171311] shadow-[0_32px_70px_-24px_rgba(0,0,0,0.8)]">
                   <div className="relative aspect-[4/4.6] w-full overflow-hidden">
-                    <img
+                    <motion.img
+                      initial={{ scale: 1.07 }}
+                      animate={{ scale: 1 }}
+                      transition={{ duration: 0.9, ease: EASE_EDITORIAL }}
                       src={assetUrl(activeCategory.image)}
                       alt={t(activeCategory.imageCaption)}
                       className="h-full w-full object-cover transition-transform duration-700 hover:scale-105"
@@ -791,7 +1029,7 @@ export default function SultExperience() {
                       href={unit.bookingUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="group mt-5 flex w-full items-center justify-center gap-2 rounded-full bg-[#C8A25B] px-5 py-3.5 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#0D0B0A] transition-all hover:bg-[#E5C78B]"
+                      className="group mt-5 flex w-full items-center justify-center gap-2 rounded-full bg-[#C8A25B] px-5 py-3.5 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#0D0B0A] transition-all hover:scale-[1.01] hover:bg-[#E5C78B]"
                     >
                       <span>
                         {t(COPY.menu.reserveAction)} · {unit.city}
@@ -802,7 +1040,6 @@ export default function SultExperience() {
                 </div>
               </div>
 
-              {/* Right: Structured Michelin Menu Items with Gold Prices */}
               <div className="lg:col-span-7">
                 <div className="mb-6 flex flex-col gap-1 border-b border-[#C8A25B]/25 pb-4 sm:flex-row sm:items-end sm:justify-between">
                   <div>
@@ -819,8 +1056,18 @@ export default function SultExperience() {
                 </div>
 
                 <ul className="divide-y divide-[#F4EFE6]/10">
-                  {activeCategory.items.map((dish) => (
-                    <li key={dish.id} className="group py-5 first:pt-1">
+                  {activeCategory.items.map((dish, idx) => (
+                    <motion.li
+                      key={dish.id}
+                      initial={{ opacity: 0, x: -12 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{
+                        duration: 0.45,
+                        delay: idx * 0.055,
+                        ease: EASE_EDITORIAL,
+                      }}
+                      className="group py-5 pl-0 transition-all duration-300 first:pt-1 hover:pl-2"
+                    >
                       <div className="flex items-baseline gap-3">
                         <h4 className="font-serif text-2xl font-normal text-[#F4EFE6] transition-colors group-hover:text-[#E5C78B]">
                           {t(dish.name)}
@@ -838,7 +1085,7 @@ export default function SultExperience() {
                       <p className="mt-2 max-w-xl text-sm leading-[1.7] text-[#F4EFE6]/68">
                         {t(dish.description)}
                       </p>
-                    </li>
+                    </motion.li>
                   ))}
                 </ul>
 
@@ -860,17 +1107,17 @@ export default function SultExperience() {
       >
         <div className="mx-auto grid max-w-7xl items-center gap-14 px-5 sm:px-8 lg:grid-cols-12 lg:px-12">
           <motion.div
-            initial={{ opacity: 0, y: 24 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.2 }}
+            initial={{ opacity: 0, x: -24 }}
+            whileInView={{ opacity: 1, x: 0 }}
+            viewport={{ once: true, amount: 0.25 }}
             transition={{ duration: 0.85, ease: EASE_EDITORIAL }}
             className="lg:col-span-6"
           >
-            <div className="relative overflow-hidden rounded-2xl border border-[#C8A25B]/25 shadow-[0_28px_70px_-24px_rgba(0,0,0,0.8)]">
+            <div className="group relative overflow-hidden rounded-2xl border border-[#C8A25B]/25 shadow-[0_28px_70px_-24px_rgba(0,0,0,0.8)]">
               <img
                 src={assetUrl("/images/banner-reserva.jpg")}
                 alt="Taça de vinho natural e pão artesanal à luz de velas no Sult"
-                className="aspect-[16/11] w-full object-cover"
+                className="aspect-[16/11] w-full object-cover transition-transform duration-700 group-hover:scale-105"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-[#0D0B0A]/80 via-transparent to-transparent" />
               <div className="absolute bottom-5 left-5 right-5 flex items-center justify-between">
@@ -885,9 +1132,9 @@ export default function SultExperience() {
           </motion.div>
 
           <motion.div
-            initial={{ opacity: 0, y: 24 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.2 }}
+            initial={{ opacity: 0, x: 24 }}
+            whileInView={{ opacity: 1, x: 0 }}
+            viewport={{ once: true, amount: 0.25 }}
             transition={{ duration: 0.85, ease: EASE_EDITORIAL }}
             className="lg:col-span-6"
           >
@@ -902,8 +1149,19 @@ export default function SultExperience() {
             </p>
 
             <div className="mt-9 space-y-5 border-t border-[#C8A25B]/20 pt-8">
-              {COPY.wines.highlights.map((hl) => (
-                <div key={hl.title.pt} className="flex gap-4">
+              {COPY.wines.highlights.map((hl, idx) => (
+                <motion.div
+                  key={hl.title.pt}
+                  initial={{ opacity: 0, y: 14 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{
+                    duration: 0.6,
+                    delay: idx * 0.1,
+                    ease: EASE_EDITORIAL,
+                  }}
+                  className="flex gap-4"
+                >
                   <span className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#C8A25B]" />
                   <div>
                     <h3 className="font-serif text-2xl font-normal text-[#F4EFE6]">
@@ -913,7 +1171,7 @@ export default function SultExperience() {
                       {t(hl.text)}
                     </p>
                   </div>
-                </div>
+                </motion.div>
               ))}
             </div>
           </motion.div>
@@ -928,7 +1186,13 @@ export default function SultExperience() {
         className="scroll-mt-20 border-t border-[#C8A25B]/15 bg-[#0D0B0A] py-24 text-[#F4EFE6] sm:py-32"
       >
         <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-12">
-          <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.25 }}
+            transition={{ duration: 0.75, ease: EASE_EDITORIAL }}
+            className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end"
+          >
             <div className="max-w-2xl">
               <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.28em] text-[#C8A25B]">
                 {t(COPY.gallery.kicker)}
@@ -940,14 +1204,16 @@ export default function SultExperience() {
             <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-[#C8A25B]/85">
               {t(COPY.gallery.hint)}
             </p>
-          </div>
+          </motion.div>
 
-          {/* Editorial Asymmetric Magazine Grid (8+4 top row, 4+4+4 second row) */}
           <div className="mt-14 grid grid-cols-1 gap-5 md:grid-cols-12">
-            {/* Row 1 Left: 8-col Feature Wide */}
             {GALLERY_ITEMS[0] && (
-              <button
+              <motion.button
                 type="button"
+                initial={{ opacity: 0, y: 24 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.2 }}
+                transition={{ duration: 0.75, ease: EASE_EDITORIAL }}
                 onClick={() => setLightboxIndex(0)}
                 className="group relative block aspect-[16/10] w-full cursor-pointer overflow-hidden rounded-2xl border border-[#F4EFE6]/10 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8A25B] md:col-span-8"
               >
@@ -968,13 +1234,16 @@ export default function SultExperience() {
                     {t(GALLERY_ITEMS[0].caption)}
                   </p>
                 </div>
-              </button>
+              </motion.button>
             )}
 
-            {/* Row 1 Right: 4-col Tall Signature Lasagna */}
             {GALLERY_ITEMS[1] && (
-              <button
+              <motion.button
                 type="button"
+                initial={{ opacity: 0, y: 24 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.2 }}
+                transition={{ duration: 0.75, delay: 0.1, ease: EASE_EDITORIAL }}
                 onClick={() => setLightboxIndex(1)}
                 className="group relative block aspect-[4/5] w-full cursor-pointer overflow-hidden rounded-2xl border border-[#F4EFE6]/10 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8A25B] md:col-span-4 md:aspect-auto md:h-full"
               >
@@ -995,17 +1264,24 @@ export default function SultExperience() {
                     {t(GALLERY_ITEMS[1].caption)}
                   </p>
                 </div>
-              </button>
+              </motion.button>
             )}
 
-            {/* Row 2: 3 Curated Editorial Cards */}
-            {[2, 3, 5].map((idx) => {
+            {[2, 3, 5].map((idx, col) => {
               const item = GALLERY_ITEMS[idx];
               if (!item) return null;
               return (
-                <button
+                <motion.button
                   key={item.id}
                   type="button"
+                  initial={{ opacity: 0, y: 24 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.2 }}
+                  transition={{
+                    duration: 0.7,
+                    delay: col * 0.09,
+                    ease: EASE_EDITORIAL,
+                  }}
                   onClick={() => setLightboxIndex(idx)}
                   className="group relative block aspect-[4/3] w-full cursor-pointer overflow-hidden rounded-2xl border border-[#F4EFE6]/10 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8A25B] md:col-span-4"
                 >
@@ -1026,7 +1302,7 @@ export default function SultExperience() {
                       {t(item.caption)}
                     </p>
                   </div>
-                </button>
+                </motion.button>
               );
             })}
           </div>
@@ -1041,7 +1317,13 @@ export default function SultExperience() {
         className="scroll-mt-20 relative overflow-hidden border-t border-[#C8A25B]/15 bg-[#14100E] py-24 text-[#F4EFE6] sm:py-32"
       >
         <div className="mx-auto grid max-w-7xl items-center gap-14 px-5 sm:px-8 lg:grid-cols-12 lg:px-12">
-          <div className="lg:col-span-6">
+          <motion.div
+            initial={{ opacity: 0, y: 24 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.2 }}
+            transition={{ duration: 0.8, ease: EASE_EDITORIAL }}
+            className="lg:col-span-6"
+          >
             <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.28em] text-[#C8A25B]">
               {t(COPY.events.kicker)}
             </p>
@@ -1066,16 +1348,22 @@ export default function SultExperience() {
               ))}
             </ul>
 
-            <div className="mt-9 overflow-hidden rounded-2xl border border-[#C8A25B]/25 shadow-2xl">
+            <div className="group mt-9 overflow-hidden rounded-2xl border border-[#C8A25B]/25 shadow-2xl">
               <img
                 src={assetUrl("/images/banner-contato.jpg")}
                 alt="Guardanapo de linho bordado SULT e talheres sobre mesa iluminada"
-                className="aspect-[16/10] w-full object-cover object-bottom"
+                className="aspect-[16/10] w-full object-cover object-bottom transition-transform duration-700 group-hover:scale-105"
               />
             </div>
-          </div>
+          </motion.div>
 
-          <div className="lg:col-span-6">
+          <motion.div
+            initial={{ opacity: 0, y: 28 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.2 }}
+            transition={{ duration: 0.85, delay: 0.1, ease: EASE_EDITORIAL }}
+            className="lg:col-span-6"
+          >
             <form
               onSubmit={handleEventSubmit}
               className="rounded-3xl border border-[#C8A25B]/28 bg-[#0D0B0A] p-7 shadow-[0_32px_70px_-30px_rgba(0,0,0,0.85)] sm:p-9"
@@ -1214,10 +1502,12 @@ export default function SultExperience() {
 
               <button
                 type="submit"
-                className="mt-6 flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#C8A25B] px-6 py-4 text-xs font-semibold uppercase tracking-[0.18em] text-[#0D0B0A] shadow-[0_12px_36px_rgba(200,162,91,0.28)] transition-all hover:bg-[#E5C78B]"
+                className="btn-gold-sheen relative mt-6 flex w-full cursor-pointer items-center justify-center gap-2 overflow-hidden rounded-full bg-[#C8A25B] px-6 py-4 text-xs font-semibold uppercase tracking-[0.18em] text-[#0D0B0A] shadow-[0_12px_36px_rgba(200,162,91,0.28)] transition-all hover:scale-[1.01] hover:bg-[#E5C78B]"
               >
-                <span>{t(COPY.events.form.submit)}</span>
-                <ArrowUpRight className="h-4 w-4" />
+                <span className="relative z-10">
+                  {t(COPY.events.form.submit)}
+                </span>
+                <ArrowUpRight className="relative z-10 h-4 w-4" />
               </button>
 
               {eventSubmitted && (
@@ -1226,7 +1516,7 @@ export default function SultExperience() {
                 </p>
               )}
             </form>
-          </div>
+          </motion.div>
         </div>
       </section>
 
@@ -1238,22 +1528,37 @@ export default function SultExperience() {
         className="scroll-mt-20 bg-[#F4EFE6] py-24 text-[#1A1512] sm:py-32"
       >
         <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-12">
-          <div className="max-w-2xl">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.25 }}
+            transition={{ duration: 0.75, ease: EASE_EDITORIAL }}
+            className="max-w-2xl"
+          >
             <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.28em] text-[#A63A24]">
               {t(COPY.unitsSection.kicker)}
             </p>
             <h2 className="mt-3 font-serif text-4xl font-normal text-[#1A1512] sm:text-5xl">
               {t(COPY.unitsSection.title)}
             </h2>
-          </div>
+          </motion.div>
 
           <div className="mt-12 grid gap-8 lg:grid-cols-2">
-            {(["rio", "cascais"] as UnitId[]).map((id) => {
+            {(["rio", "cascais"] as UnitId[]).map((id, idx) => {
               const u = UNITS[id];
               return (
-                <article
+                <motion.article
                   key={id}
-                  className="flex flex-col justify-between rounded-3xl border border-[#1A1512]/12 bg-[#FAF7F1] p-8 shadow-[0_24px_54px_-34px_rgba(26,21,18,0.24)] sm:p-10"
+                  initial={{ opacity: 0, y: 26 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.2 }}
+                  transition={{
+                    duration: 0.75,
+                    delay: idx * 0.12,
+                    ease: EASE_EDITORIAL,
+                  }}
+                  whileHover={{ y: -4 }}
+                  className="flex flex-col justify-between rounded-3xl border border-[#1A1512]/12 bg-[#FAF7F1] p-8 shadow-[0_24px_54px_-34px_rgba(26,21,18,0.24)] transition-shadow hover:shadow-[0_32px_68px_-28px_rgba(26,21,18,0.34)] sm:p-10"
                 >
                   <div>
                     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1345,7 +1650,7 @@ export default function SultExperience() {
                       <ArrowUpRight className="h-3.5 w-3.5" />
                     </a>
                   </div>
-                </article>
+                </motion.article>
               );
             })}
           </div>

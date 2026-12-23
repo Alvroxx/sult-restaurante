@@ -47,7 +47,7 @@
     90deg,
     transparent 0%,
     rgba(200, 162, 91, 0.4) 20%,
-    rgba(229, 199, 139, 0.78) 50%,
+    rgba(229, 199, 139, 0.82) 50%,
     rgba(200, 162, 91, 0.4) 80%,
     transparent 100%
   );
@@ -65,20 +65,83 @@
   background-repeat: repeat-x;
 }
 
-@keyframes slowHeroDrift {
+/* Liquid champagne-gold light sweep across signature italic headline */
+@keyframes goldShimmer {
   0% {
-    transform: scale(1.06) translate3d(0, 0, 0);
-  }
-  50% {
-    transform: scale(1.01) translate3d(-0.7%, -0.4%, 0);
+    background-position: -180% center;
   }
   100% {
-    transform: scale(1.06) translate3d(0, 0, 0);
+    background-position: 180% center;
   }
 }
 
-.animate-hero-drift {
-  animation: slowHeroDrift 24s ease-in-out infinite;
+.text-gold-shimmer {
+  background: linear-gradient(
+    110deg,
+    #d6b26f 0%,
+    #e5c78b 32%,
+    #fff4dc 48%,
+    #e5c78b 64%,
+    #c8a25b 100%
+  );
+  background-size: 240% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: goldShimmer 7.5s ease-in-out infinite;
+}
+
+/* Subtle candlelight breathing glow */
+@keyframes candleBreathe {
+  0%,
+  100% {
+    opacity: 0.24;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.42;
+    transform: scale(1.08);
+  }
+}
+
+.animate-candle-breathe {
+  animation: candleBreathe 6.5s ease-in-out infinite;
+}
+
+/* Subtle floating button highlight sweep */
+@keyframes btnSheen {
+  0% {
+    transform: translateX(-140%) skewX(-20deg);
+  }
+  35%,
+  100% {
+    transform: translateX(260%) skewX(-20deg);
+  }
+}
+
+.btn-gold-sheen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 250, 238, 0.42),
+    transparent
+  );
+  animation: btnSheen 4.8s ease-in-out infinite;
+  pointer-events: none;
+}
+
+/* Subtle film grain texture overlay for cinema depth */
+.cinema-vignette {
+  background: radial-gradient(
+    ellipse at 55% 45%,
+    transparent 20%,
+    rgba(13, 11, 10, 0.52) 72%,
+    rgba(13, 11, 10, 0.92) 100%
+  );
 }
 
 ::-webkit-scrollbar {
