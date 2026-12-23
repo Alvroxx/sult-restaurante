@@ -1,0 +1,76 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-serif: var(--font-cormorant), Georgia, serif;
+  --font-sans: var(--font-jakarta), system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
+}
+
+:root {
+  --sult-espresso: #13100e;
+  --sult-espresso-soft: #1b1714;
+  --sult-linen: #f6f1e7;
+  --sult-paper: #faf7f1;
+  --sult-ink: #1d1815;
+  --sult-muted: #635952;
+  --sult-terracotta: #9a3420;
+  --sult-terracotta-dark: #7d2817;
+  --sult-brass: #b59052;
+  --sult-sage: #1f4536;
+}
+
+html {
+  background-color: #13100e;
+  color: #f6f1e7;
+  overflow-x: clip;
+}
+
+body {
+  overflow-x: clip;
+}
+
+@keyframes slowKenBurns {
+  0% {
+    transform: scale(1.02) translate3d(0, 0, 0);
+  }
+  50% {
+    transform: scale(1.08) translate3d(-0.8%, -0.6%, 0);
+  }
+  100% {
+    transform: scale(1.02) translate3d(0, 0, 0);
+  }
+}
+
+.animate-ken-burns {
+  animation: slowKenBurns 26s ease-in-out infinite;
+}
+
+/* Custom hairline dotted leader for fine-dining menu items */
+.menu-leader {
+  background-image: radial-gradient(
+    circle,
+    rgba(29, 24, 21, 0.28) 1px,
+    transparent 1px
+  );
+  background-position: bottom 5px left 0;
+  background-size: 7px 2px;
+  background-repeat: repeat-x;
+}
+
+/* Subtle scrollbar polish */
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #13100e;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(181, 144, 82, 0.35);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(181, 144, 82, 0.58);
+}

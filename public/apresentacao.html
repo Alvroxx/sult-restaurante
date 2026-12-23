@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Apresentação Executiva — Novo Site Oficial Sult Restaurante (Rio & Cascais)</title>
+  <meta name="description" content="Vídeo executivo e acesso interativo à proposta de flagship digital bilíngue para o Sult Restaurante — Botafogo (Rio de Janeiro) & Cascais (Portugal)." />
+  <meta property="og:title" content="Apresentação — Novo Site Oficial Sult Restaurante" />
+  <meta property="og:description" content="Experiência bilíngue (PT/EN) unificando Botafogo (Rio de Janeiro) e Cascais (Portugal) no padrão Guia Michelin." />
+  <meta property="og:image" content="https://alvroxx.github.io/sult-restaurante/images/salao-01.jpg" />
+  <link rel="icon" href="./favicon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    :root {
+      --espresso: #13100e;
+      --surface: #1b1714;
+      --linen: #faf7f1;
+      --terracotta: #9a3420;
+      --terracotta-bright: #b23e27;
+      --brass: #b59052;
+      --brass-bright: #e6c993;
+      --muted: rgba(246, 241, 231, 0.78);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      background: radial-gradient(circle at 50% 0%, #241914 0%, var(--espresso) 58%);
+      color: var(--linen);
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+      line-height: 1.55;
+      padding: 28px 20px 64px;
+    }
+
+    .container { max-width: 1020px; margin: 0 auto; }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 22px;
+      border-bottom: 1px solid rgba(181, 144, 82, 0.24);
+    }
+
+    .brand-title {
+      font-family: "Cormorant Garamond", Georgia, serif;
+      font-size: 30px;
+      letter-spacing: 0.26em;
+      font-weight: 500;
+      line-height: 1;
+    }
+
+    .brand-sub {
+      margin-top: 6px;
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 10px;
+      letter-spacing: 0.26em;
+      text-transform: uppercase;
+      color: var(--brass);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      border: 1px solid rgba(181, 144, 82, 0.42);
+      background: rgba(181, 144, 82, 0.08);
+      color: var(--brass-bright);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 10px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+    }
+
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--brass); }
+
+    .hero {
+      text-align: center;
+      margin: 34px auto 26px;
+      max-width: 780px;
+    }
+
+    .hero h1 {
+      font-family: "Cormorant Garamond", Georgia, serif;
+      font-size: clamp(36px, 5vw, 56px);
+      font-weight: 400;
+      line-height: 1.06;
+      margin-bottom: 14px;
+    }
+
+    .hero h1 em { color: var(--brass-bright); font-style: italic; }
+    .hero p { font-size: 15px; color: var(--muted); }
+
+    .video-frame {
+      border-radius: 20px;
+      overflow: hidden;
+      border: 1px solid rgba(181, 144, 82, 0.36);
+      background: #090706;
+      box-shadow: 0 32px 92px rgba(0, 0, 0, 0.78), 0 0 60px rgba(181, 144, 82, 0.1);
+    }
+
+    video {
+      display: block;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #090706;
+    }
+
+    .actions {
+      margin-top: 24px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      padding: 15px 28px;
+      border-radius: 999px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      text-decoration: none;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      border: 1px solid transparent;
+    }
+
+    .btn-primary { background: var(--terracotta); color: var(--linen); }
+    .btn-primary:hover { background: var(--terracotta-bright); transform: translateY(-1px); }
+
+    .btn-outline {
+      background: rgba(27, 23, 20, 0.92);
+      color: var(--linen);
+      border-color: rgba(181, 144, 82, 0.42);
+    }
+    .btn-outline:hover { border-color: var(--brass-bright); color: var(--brass-bright); transform: translateY(-1px); }
+
+    .highlights {
+      margin-top: 38px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+    }
+
+    .card {
+      background: rgba(27, 23, 20, 0.85);
+      border: 1px solid rgba(181, 144, 82, 0.18);
+      border-radius: 16px;
+      padding: 20px;
+    }
+
+    .card-kicker {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 10px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--brass);
+      margin-bottom: 8px;
+    }
+
+    .card h3 {
+      font-family: "Cormorant Garamond", Georgia, serif;
+      font-size: 22px;
+      font-weight: 500;
+      margin-bottom: 6px;
+      color: var(--linen);
+    }
+
+    .card p { font-size: 13px; color: var(--muted); }
+
+    .footer {
+      margin-top: 40px;
+      text-align: center;
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      color: rgba(246, 241, 231, 0.55);
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <header class="topbar">
+      <div>
+        <div class="brand-title">SULT</div>
+        <div class="brand-sub">Rio de Janeiro · Cascais</div>
+      </div>
+      <div class="badge">
+        <span class="dot"></span>
+        <span>Proposta de Flagship Digital</span>
+      </div>
+    </header>
+
+    <section class="hero">
+      <h1>Uma casa digital à altura do <em>Guia Michelin</em>.</h1>
+      <p>
+        Apresentação executiva da nova experiência bilíngue (PT / EN) desenhada especialmente para
+        o Sult Restaurante — unificando a matriz em Botafogo (Rio de Janeiro) e a unidade de Cascais (Portugal)
+        com 100% de dados, cardápios e fotografias reais.
+      </p>
+    </section>
+
+    <section class="video-frame">
+      <video controls playsinline preload="metadata" poster="./images/salao-01.jpg">
+        <source src="./apresentacao-sult-restaurante.mp4" type="video/mp4" />
+        Seu navegador não suporta reprodução de vídeo HTML5.
+      </video>
+    </section>
+
+    <section class="actions">
+      <a class="btn btn-primary" href="./">
+        Explorar Site Interativo Completo ↗
+      </a>
+      <a class="btn btn-outline" href="./apresentacao-sult-restaurante.mp4" download="apresentacao-sult-restaurante.mp4">
+        Baixar Vídeo (MP4)
+      </a>
+      <button id="copyBtn" class="btn btn-outline" type="button">
+        Copiar Link da Apresentação
+      </button>
+    </section>
+
+    <section class="highlights">
+      <article class="card">
+        <div class="card-kicker">01 · Duas Unidades</div>
+        <h3>Rio & Cascais Unificados</h3>
+        <p>Alternância instantânea entre Botafogo (R$ + GetIn) e Cascais (€ + TheFork), valorizando a força internacional da marca.</p>
+      </article>
+      <article class="card">
+        <div class="card-kicker">02 · Turismo & SEO</div>
+        <h3>Bilíngue Nativo (PT / EN)</h3>
+        <p>Construído para captar reservas de turistas do Guia Michelin e 50 Best Discovery direto no Google, sem depender só do Instagram.</p>
+      </article>
+      <article class="card">
+        <div class="card-kicker">03 · Receita Direta</div>
+        <h3>Eventos Privados & Buyouts</h3>
+        <p>Concierge interativo para grupos de 12 a 60 convidados e jantares corporativos com envio estruturado direto no WhatsApp da unidade.</p>
+      </article>
+      <article class="card">
+        <div class="card-kicker">04 · Autenticidade</div>
+        <h3>100% Real do Sult</h3>
+        <p>Paleta terracota e linho extraída do salão real, pratos verificados e fotografias oficiais da casa.</p>
+      </article>
+    </section>
+
+    <p class="footer">
+      Sult Restaurante · Rua Fernandes Guimarães, 77 (Botafogo, RJ) · Rua das Flores, 10A (Cascais, PT)
+    </p>
+  </main>
+
+  <script>
+    const copyBtn = document.getElementById("copyBtn");
+    if (copyBtn) {
+      copyBtn.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(window.location.href);
+          const original = copyBtn.textContent;
+          copyBtn.textContent = "Link Copiado!";
+          setTimeout(() => { copyBtn.textContent = original; }, 2200);
+        } catch {
+          window.prompt("Copie o link abaixo:", window.location.href);
+        }
+      });
+    }
+  </script>
+</body>
+</html>
