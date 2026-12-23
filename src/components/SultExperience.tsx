@@ -207,10 +207,9 @@ export default function SultExperience() {
     target: heroRef,
     offset: ["start start", "end start"],
   });
-  const heroVideoY = useTransform(heroScroll, [0, 1], ["0%", "18%"]);
-  const heroVideoScale = useTransform(heroScroll, [0, 1], [1.02, 1.14]);
-  const heroContentY = useTransform(heroScroll, [0, 1], ["0%", "22%"]);
-  const heroContentOpacity = useTransform(heroScroll, [0, 0.75], [1, 0.12]);
+  const heroVideoY = useTransform(heroScroll, [0, 1], ["0%", "14%"]);
+  const heroContentY = useTransform(heroScroll, [0, 1], ["0%", "18%"]);
+  const heroContentOpacity = useTransform(heroScroll, [0, 0.75], [1, 0.14]);
 
   const { scrollYProgress: storyScroll } = useScroll({
     target: storyRef,
@@ -505,29 +504,20 @@ export default function SultExperience() {
         ref={heroRef}
         className="relative flex min-h-[100svh] flex-col justify-between overflow-hidden"
       >
-        {/* Looping Real Sult Cinema Background Video with Scroll Parallax */}
+        {/* Crisp Official Sult Dining Room Photograph (Zero Jitter) */}
         <motion.div
-          style={{ y: heroVideoY, scale: heroVideoScale }}
+          style={{ y: heroVideoY }}
           className="pointer-events-none absolute inset-0 overflow-hidden will-change-transform"
         >
-          <video
-            autoPlay
-            muted
-            loop
-            playsInline
-            preload="auto"
-            poster={assetUrl("/images/salao-01.jpg")}
+          <img
+            src={assetUrl("/images/salao-01.jpg")}
+            alt="Salão oficial do Sult Restaurante com banquetas terracota, linho branco e luminárias de latão"
             className="h-full w-full object-cover object-center"
-          >
-            <source
-              src={assetUrl("/videos/sult-hero-reel.mp4")}
-              type="video/mp4"
-            />
-          </video>
+          />
 
-          {/* Warm Candlelight Breathing Glow + Directional Cinema Vignette */}
-          <div className="animate-candle-breathe absolute -right-24 top-1/4 h-[520px] w-[520px] rounded-full bg-[#C8A25B]/18 blur-[140px]" />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#0D0B0A]/94 via-[#0D0B0A]/64 to-[#0D0B0A]/30" />
+          {/* Warm Candlelight Glow + Directional Cinema Vignette */}
+          <div className="animate-candle-breathe absolute -right-24 top-1/4 h-[520px] w-[520px] rounded-full bg-[#C8A25B]/16 blur-[140px]" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#0D0B0A]/94 via-[#0D0B0A]/66 to-[#0D0B0A]/32" />
           <div className="absolute inset-0 bg-gradient-to-t from-[#0D0B0A] via-transparent to-[#0D0B0A]/68" />
           <div className="cinema-vignette absolute inset-0" />
         </motion.div>
