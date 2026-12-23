@@ -3,18 +3,23 @@
 import React, { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
+  ArrowDown,
   ArrowUpRight,
+  Award,
   Calendar,
   Check,
   ChevronLeft,
   ChevronRight,
   Clock,
+  Expand,
+  Flame,
   Instagram,
   MapPin,
   Menu as MenuIcon,
   Phone,
   Sparkles,
   Users,
+  UtensilsCrossed,
   Wine,
   X,
 } from "lucide-react";
@@ -30,21 +35,114 @@ import { assetUrl } from "@/lib/asset";
 
 const EASE_EDITORIAL = [0.22, 1, 0.36, 1] as const;
 
+function getUnitLiveStatus(
+  unitId: UnitId,
+  locale: Locale
+): { isOpen: boolean; label: string } {
+  try {
+    const now = new Date();
+    const tz = unitId === "rio" ? "America/Sao_Paulo" : "Europe/Lisbon";
+    const formatter = new Intl.DateTimeFormat("en-US", {
+      timeZone: tz,
+      weekday: "short",
+      hour: "numeric",
+      minute: "numeric",
+      hour12: false,
+    });
+    const parts = formatter.formatToParts(now);
+    const weekday = parts.find((p) => p.type === "weekday")?.value ?? "Tue";
+    const hour = Number(parts.find((p) => p.type === "hour")?.value ?? 19);
+    const minute = Number(parts.find((p) => p.type === "minute")?.value ?? 0);
+    const timeVal = hour + minute / 60;
+
+    if (unitId === "rio") {
+      if (weekday === "Mon") {
+        return {
+          isOpen: false,
+          label:
+            locale === "pt"
+              ? "Rio · Abre terça às 12h"
+              : "Rio · Opens Tue at 12:00",
+        };
+      }
+      if (weekday === "Sun") {
+        const open = timeVal >= 12 && timeVal < 17;
+        return {
+          isOpen: open,
+          label: open
+            ? locale === "pt"
+              ? "Botafogo · Aberto agora até 17h"
+              : "Botafogo · Open now until 17:00"
+            : locale === "pt"
+              ? "Botafogo · Dom 12h–17h"
+              : "Botafogo · Sun 12:00–17:00",
+        };
+      }
+      const isWeekend = weekday === "Fri" || weekday === "Sat";
+      const dinnerClose = isWeekend ? 24 : 23;
+      const open =
+        (timeVal >= 12 && timeVal < 16) ||
+        (timeVal >= 19 && timeVal < dinnerClose);
+      return {
+        isOpen: open,
+        label: open
+          ? locale === "pt"
+            ? `Botafogo · Aberto agora até ${isWeekend ? "00h" : "23h"}`
+            : `Botafogo · Open now until ${isWeekend ? "00:00" : "23:00"}`
+          : locale === "pt"
+            ? "Botafogo · Almoço 12h · Jantar 19h"
+            : "Botafogo · Lunch 12:00 · Dinner 19:00",
+      };
+    }
+
+    // Cascais (PT)
+    const isSat = weekday === "Sat";
+    const isSun = weekday === "Sun";
+    const isFri = weekday === "Fri";
+    const open = isSat
+      ? timeVal >= 12 && timeVal < 23
+      : isSun
+        ? timeVal >= 12 && timeVal < 22.5
+        : (timeVal >= 12 && timeVal < 15) ||
+          (timeVal >= 19 && timeVal < (isFri ? 23 : 22.5));
+
+    return {
+      isOpen: open,
+      label: open
+        ? locale === "pt"
+          ? "Cascais · Aberto agora"
+          : "Cascais · Open now"
+        : locale === "pt"
+          ? "Cascais · Almoço 12h · Jantar 19h"
+          : "Cascais · Lunch 12:00 · Dinner 19:00",
+    };
+  } catch {
+    return {
+      isOpen: true,
+      label: unitId === "rio" ? "Botafogo · 12h–00h" : "Cascais · 12h–23h",
+    };
+  }
+}
+
 export default function SultExperience() {
   const [locale, setLocale] = useState<Locale>("pt");
   const [activeUnit, setActiveUnit] = useState<UnitId>("rio");
   const [activeCategoryId, setActiveCategoryId] = useState<string>(
-    UNITS.rio.categories[1].id // Start on Massas & Principais (Lasagna Sult!)
+    UNITS.rio.categories[1].id
   );
   const [scrolled, setScrolled] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  const [liveStatus, setLiveStatus] = useState<{
+    isOpen: boolean;
+    label: string;
+  } | null>(null);
 
   // Private Events Concierge Form
   const [eventUnit, setEventUnit] = useState<UnitId>("rio");
   const [eventName, setEventName] = useState("");
   const [eventDate, setEventDate] = useState("");
-  const [eventGuests, setEventGuests] = useState("20");
+  const [eventGuests, setEventGuests] = useState("20–35");
   const [eventOccasionIdx, setEventOccasionIdx] = useState(0);
   const [eventNotes, setEventNotes] = useState("");
   const [eventSubmitted, setEventSubmitted] = useState(false);
@@ -56,13 +154,17 @@ export default function SultExperience() {
 
   const handleUnitChange = (nextUnit: UnitId) => {
     setActiveUnit(nextUnit);
-    // Select signature pasta/mains tab by default on switch so the Lasagna Sult shines
     const preferredIdx = UNITS[nextUnit].categories.length > 1 ? 1 : 0;
     setActiveCategoryId(UNITS[nextUnit].categories[preferredIdx].id);
   };
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 40);
+    setLiveStatus(getUnitLiveStatus(activeUnit, locale));
+    document.documentElement.lang = locale === "pt" ? "pt-BR" : "en";
+  }, [activeUnit, locale]);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 36);
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
@@ -108,29 +210,29 @@ export default function SultExperience() {
   const t = (text: { pt: string; en: string }) => text[locale];
 
   return (
-    <div className="min-h-screen bg-[#13100E] text-[#F6F1E7]">
+    <div className="min-h-screen bg-[#0D0B0A] text-[#F4EFE6]">
       {/* =========================================================
-          TOP EDITORIAL HEADER (Zero clutter, museum-grade restraint)
+          TOP EDITORIAL HEADER (Obsidian Glass + Champagne Brass)
          ========================================================= */}
       <header
         className={`fixed inset-x-0 top-0 z-50 transition-all duration-500 ${
           scrolled
-            ? "bg-[#13100E]/92 backdrop-blur-md border-b border-[#B59052]/20 py-3.5"
-            : "bg-gradient-to-b from-[#13100E]/85 via-[#13100E]/35 to-transparent py-5"
+            ? "border-b border-[#C8A25B]/20 bg-[#0D0B0A]/92 py-3.5 backdrop-blur-md shadow-[0_12px_36px_rgba(0,0,0,0.45)]"
+            : "bg-gradient-to-b from-[#0D0B0A]/88 via-[#0D0B0A]/40 to-transparent py-5"
         }`}
       >
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-5 sm:px-8">
+        <div className="mx-auto flex max-w-7xl items-center justify-between px-5 sm:px-8 lg:px-12">
           {/* Brand Wordmark */}
           <a
             href="#inicio"
-            className="group flex items-center gap-3 focus:outline-none"
+            className="group flex items-center gap-3.5 focus:outline-none"
             aria-label="Sult Restaurante"
           >
-            <span className="font-serif text-[26px] font-medium tracking-[0.26em] text-[#FAF7F1] transition-colors group-hover:text-[#D5B278]">
+            <span className="font-serif text-[27px] font-medium tracking-[0.28em] text-[#F4EFE6] transition-colors group-hover:text-[#E5C78B]">
               SULT
             </span>
-            <span className="hidden h-4 w-px bg-[#B59052]/40 sm:inline-block" />
-            <span className="hidden font-mono text-[10px] uppercase tracking-[0.22em] text-[#D8CBB8]/80 sm:inline-block">
+            <span className="hidden h-4 w-px bg-[#C8A25B]/40 sm:inline-block" />
+            <span className="hidden font-mono text-[10px] uppercase tracking-[0.26em] text-[#C8A25B] sm:inline-block">
               RIO · CASCAIS
             </span>
           </a>
@@ -151,20 +253,19 @@ export default function SultExperience() {
               <a
                 key={item.href}
                 href={item.href}
-                className="text-[12px] font-medium uppercase tracking-[0.16em] text-[#E9DFD1]/85 transition-colors hover:text-[#FAF7F1]"
+                className="text-[11px] font-medium uppercase tracking-[0.2em] text-[#F4EFE6]/78 transition-colors hover:text-[#E5C78B]"
               >
                 {t(item.label)}
               </a>
             ))}
           </nav>
 
-          {/* Right Controls: Language Switcher + Single Booking CTA */}
+          {/* Right Controls: PT | EN + Champagne Gold CTA */}
           <div className="flex items-center gap-3">
-            {/* PT | EN Switcher */}
             <div
               role="group"
               aria-label="Idioma / Language"
-              className="flex items-center rounded-full border border-[#F6F1E7]/20 bg-[#13100E]/50 p-0.5 text-[11px] font-mono tracking-[0.12em]"
+              className="flex items-center rounded-full border border-[#C8A25B]/30 bg-[#0D0B0A]/65 p-0.5 text-[11px] font-mono tracking-[0.14em]"
             >
               <button
                 type="button"
@@ -172,8 +273,8 @@ export default function SultExperience() {
                 onClick={() => setLocale("pt")}
                 className={`cursor-pointer rounded-full px-2.5 py-1 transition-all ${
                   locale === "pt"
-                    ? "bg-[#F6F1E7] font-medium text-[#13100E]"
-                    : "text-[#D8CBB8] hover:text-[#FAF7F1]"
+                    ? "bg-[#C8A25B] font-semibold text-[#0D0B0A]"
+                    : "text-[#F4EFE6]/72 hover:text-[#F4EFE6]"
                 }`}
               >
                 PT
@@ -184,31 +285,29 @@ export default function SultExperience() {
                 onClick={() => setLocale("en")}
                 className={`cursor-pointer rounded-full px-2.5 py-1 transition-all ${
                   locale === "en"
-                    ? "bg-[#F6F1E7] font-medium text-[#13100E]"
-                    : "text-[#D8CBB8] hover:text-[#FAF7F1]"
+                    ? "bg-[#C8A25B] font-semibold text-[#0D0B0A]"
+                    : "text-[#F4EFE6]/72 hover:text-[#F4EFE6]"
                 }`}
               >
                 EN
               </button>
             </div>
 
-            {/* Primary CTA */}
             <a
               href={unit.bookingUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="hidden items-center gap-1.5 rounded-full bg-[#9A3420] px-5 py-2.5 text-[12px] font-medium uppercase tracking-[0.14em] text-[#FAF7F1] transition-all hover:bg-[#B23E27] sm:inline-flex"
+              className="hidden items-center gap-1.5 rounded-full bg-[#C8A25B] px-5 py-2.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#0D0B0A] shadow-[0_8px_28px_rgba(200,162,91,0.28)] transition-all hover:bg-[#E5C78B] sm:inline-flex"
             >
               <span>{t(COPY.nav.reserve)}</span>
               <ArrowUpRight className="h-3.5 w-3.5" />
             </a>
 
-            {/* Mobile Hamburger */}
             <button
               type="button"
               onClick={() => setMobileNavOpen((o) => !o)}
               aria-label="Abrir menu"
-              className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#F6F1E7]/20 text-[#FAF7F1] lg:hidden"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#C8A25B]/30 text-[#F4EFE6] lg:hidden"
             >
               {mobileNavOpen ? (
                 <X className="h-4 w-4" />
@@ -227,7 +326,7 @@ export default function SultExperience() {
               animate={{ opacity: 1, height: "auto" }}
               exit={{ opacity: 0, height: 0 }}
               transition={{ duration: 0.3, ease: EASE_EDITORIAL }}
-              className="overflow-hidden border-t border-[#B59052]/20 bg-[#13100E]/98 lg:hidden"
+              className="overflow-hidden border-t border-[#C8A25B]/20 bg-[#0D0B0A]/98 lg:hidden"
             >
               <div className="mx-auto flex max-w-7xl flex-col gap-4 px-6 py-6">
                 {[
@@ -242,7 +341,7 @@ export default function SultExperience() {
                     key={item.href}
                     href={item.href}
                     onClick={() => setMobileNavOpen(false)}
-                    className="border-b border-[#F6F1E7]/10 pb-3 font-serif text-2xl text-[#FAF7F1]"
+                    className="border-b border-[#F4EFE6]/10 pb-3 font-serif text-2xl text-[#F4EFE6]"
                   >
                     {t(item.label)}
                   </a>
@@ -252,7 +351,7 @@ export default function SultExperience() {
                     href={UNITS.rio.bookingUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex items-center justify-center gap-1.5 rounded-full bg-[#9A3420] px-4 py-3 text-xs font-medium uppercase tracking-[0.12em] text-[#FAF7F1]"
+                    className="flex items-center justify-center gap-1.5 rounded-full bg-[#C8A25B] px-4 py-3 text-xs font-semibold uppercase tracking-[0.14em] text-[#0D0B0A]"
                   >
                     Rio (GetIn)
                     <ArrowUpRight className="h-3.5 w-3.5" />
@@ -261,7 +360,7 @@ export default function SultExperience() {
                     href={UNITS.cascais.bookingUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex items-center justify-center gap-1.5 rounded-full border border-[#B59052]/50 px-4 py-3 text-xs font-medium uppercase tracking-[0.12em] text-[#FAF7F1]"
+                    className="flex items-center justify-center gap-1.5 rounded-full border border-[#C8A25B]/50 px-4 py-3 text-xs font-medium uppercase tracking-[0.14em] text-[#E5C78B]"
                   >
                     Cascais (TheFork)
                     <ArrowUpRight className="h-3.5 w-3.5" />
@@ -274,195 +373,218 @@ export default function SultExperience() {
       </header>
 
       {/* =========================================================
-          CHAPTER 1: CINEMATIC FULL-BLEED HERO (Real Sult Dining Room)
+          CHAPTER 1: CINEMATIC FULL-BLEED HERO (Obsidian + Gold)
          ========================================================= */}
       <section
         id="inicio"
-        className="relative flex min-h-[100svh] flex-col justify-between overflow-hidden pt-28 pb-8"
+        className="relative flex min-h-[100svh] flex-col justify-between overflow-hidden"
       >
-        {/* Real Sult Interior Photograph with subtle Ken Burns motion */}
+        {/* Real Sult Interior Photo + Dramatic Cinematic Vignette */}
         <div className="pointer-events-none absolute inset-0 overflow-hidden">
           <img
             src={assetUrl("/images/salao-01.jpg")}
-            alt="Salão do Sult Restaurante com banquetas terracota e toalhas de linho branco"
-            className="animate-ken-burns h-full w-full object-cover object-center"
+            alt="Salão oficial do Sult Restaurante com banquetas terracota, linho branco e luminárias de latão"
+            className="animate-hero-drift h-full w-full object-cover object-center"
           />
-          <div className="absolute inset-0 bg-gradient-to-b from-[#13100E]/75 via-[#13100E]/42 to-[#13100E]/92" />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#13100E]/82 via-[#13100E]/35 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#0D0B0A]/94 via-[#0D0B0A]/68 to-[#0D0B0A]/36" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#0D0B0A] via-transparent to-[#0D0B0A]/68" />
         </div>
 
+        <div className="h-24 sm:h-28" />
+
         {/* Center Editorial Copy */}
-        <div className="relative z-10 mx-auto my-auto w-full max-w-7xl px-5 py-12 sm:px-8">
+        <div className="relative z-10 mx-auto my-auto w-full max-w-7xl px-5 py-10 sm:px-8 lg:px-12">
           <motion.div
             initial={{ opacity: 0, y: 24 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.9, ease: EASE_EDITORIAL }}
             className="max-w-3xl"
           >
-            {/* Editorial Michelin Crest */}
-            <div className="mb-7 inline-flex items-center gap-3 border-l-2 border-[#B59052] pl-3.5">
-              <span className="font-mono text-[11px] uppercase tracking-[0.22em] text-[#E6C993]">
+            {/* Michelin Pill Crest */}
+            <div className="inline-flex items-center gap-2.5 rounded-full border border-[#C8A25B]/38 bg-[#0D0B0A]/72 px-4 py-1.5 backdrop-blur-md">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#C8A25B]" />
+              <span className="font-mono text-[10px] font-medium uppercase tracking-[0.24em] text-[#E5C78B] sm:text-[11px]">
                 {t(COPY.hero.kicker)}
               </span>
             </div>
 
-            <h1 className="font-serif text-[46px] font-light leading-[1.03] tracking-[-0.015em] text-[#FAF7F1] sm:text-[66px] lg:text-[78px]">
-              {t(COPY.hero.headlineLine1)}
-              <br />
-              <span className="italic font-normal text-[#EAD6B3]">
+            <h1 className="mt-7 font-serif text-[48px] font-light leading-[0.97] tracking-[-0.015em] text-[#F4EFE6] sm:text-[68px] lg:text-[86px]">
+              <span className="block">{t(COPY.hero.headlineLine1)}</span>
+              <span className="mt-1 block italic font-normal text-[#E5C78B]">
                 {t(COPY.hero.headlineLine2)}
               </span>
             </h1>
 
-            <p className="mt-7 max-w-xl text-[15px] leading-[1.75] text-[#EAE2D6]/90 sm:text-[17px]">
+            <p className="mt-7 max-w-xl text-[15px] font-light leading-[1.8] text-[#F4EFE6]/84 sm:text-[17px]">
               {t(COPY.hero.lead)}
             </p>
 
-            {/* Hero Primary Actions */}
-            <div className="mt-10 flex flex-wrap items-center gap-4">
+            {/* Primary Actions — Champagne Brass + Glass Outline + Events */}
+            <div className="mt-9 flex flex-wrap items-center gap-3">
               <a
                 href={unit.bookingUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="group inline-flex items-center gap-2.5 rounded-full bg-[#9A3420] px-7 py-4 text-[12px] font-medium uppercase tracking-[0.16em] text-[#FAF7F1] shadow-[0_14px_34px_-12px_rgba(154,52,32,0.75)] transition-all hover:bg-[#B23E27]"
+                className="group inline-flex items-center gap-2 rounded-full bg-[#C8A25B] px-6 py-3.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#0D0B0A] shadow-[0_14px_40px_rgba(200,162,91,0.32)] transition-all duration-300 hover:bg-[#E5C78B]"
               >
                 <span>
                   {activeUnit === "rio"
                     ? t(COPY.hero.ctaReserveRio)
                     : t(COPY.hero.ctaReserveCascais)}
                 </span>
-                <ArrowUpRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                <ArrowUpRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
               </a>
 
               <a
                 href="#cardapio"
-                className="inline-flex items-center gap-2.5 rounded-full border border-[#F6F1E7]/35 bg-[#13100E]/35 px-7 py-4 text-[12px] font-medium uppercase tracking-[0.16em] text-[#FAF7F1] backdrop-blur-sm transition-all hover:border-[#FAF7F1] hover:bg-[#FAF7F1]/10"
+                className="inline-flex items-center gap-2 rounded-full border border-[#F4EFE6]/30 bg-[#0D0B0A]/55 px-5 py-3.5 text-[11px] font-medium uppercase tracking-[0.18em] text-[#F4EFE6] backdrop-blur-sm transition-all duration-300 hover:border-[#C8A25B] hover:text-[#E5C78B]"
               >
                 <span>{t(COPY.hero.ctaMenu)}</span>
+                <ArrowDown className="h-3.5 w-3.5" />
+              </a>
+
+              <a
+                href="#eventos"
+                className="inline-flex items-center gap-2 rounded-full border border-[#C8A25B]/38 bg-[#0D0B0A]/55 px-5 py-3.5 text-[11px] font-medium uppercase tracking-[0.18em] text-[#E5C78B] backdrop-blur-sm transition-all duration-300 hover:border-[#E5C78B] hover:bg-[#C8A25B]/15"
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                <span>{t(COPY.nav.events)}</span>
               </a>
             </div>
           </motion.div>
         </div>
 
-        {/* Bottom Architectural Dual-Unit Selector Strip */}
-        <div className="relative z-10 mx-auto w-full max-w-7xl px-5 sm:px-8">
-          <div className="grid gap-3 border-t border-[#F6F1E7]/18 pt-6 md:grid-cols-2">
-            {(["rio", "cascais"] as UnitId[]).map((id, idx) => {
-              const u = UNITS[id];
-              const isSelected = activeUnit === id;
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  data-testid={`hero-unit-${id}`}
-                  onClick={() => handleUnitChange(id)}
-                  className={`group flex cursor-pointer items-center justify-between rounded-xl border px-5 py-4 text-left backdrop-blur-md transition-all ${
-                    isSelected
-                      ? "border-[#B59052]/65 bg-[#1B1714]/85"
-                      : "border-[#F6F1E7]/14 bg-[#13100E]/45 hover:border-[#F6F1E7]/35"
-                  }`}
-                >
-                  <div>
-                    <div className="flex items-center gap-2.5">
-                      <span className="font-mono text-[10px] tracking-[0.2em] text-[#B59052]">
-                        0{idx + 1}
-                      </span>
-                      <span className="font-serif text-xl font-medium text-[#FAF7F1]">
-                        Sult {u.city}
-                      </span>
-                      <span className="hidden rounded-full bg-[#B59052]/15 px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.1em] text-[#E6C993] sm:inline-block">
-                        {t(u.badge)}
-                      </span>
-                    </div>
-                    <p className="mt-1 text-xs text-[#D8CBB8]/80">
-                      {u.address} · {t(u.neighborhood)}
-                    </p>
-                  </div>
-                  <span
-                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border transition-all ${
-                      isSelected
-                        ? "border-[#9A3420] bg-[#9A3420] text-[#FAF7F1]"
-                        : "border-[#F6F1E7]/20 text-[#D8CBB8] group-hover:border-[#FAF7F1]"
+        {/* Bottom Architectural Dual-Unit & Live Status Bar */}
+        <div className="relative z-10 border-t border-[#C8A25B]/20 bg-[#0D0B0A]/82 backdrop-blur-md">
+          <div className="mx-auto flex max-w-7xl flex-col gap-4 px-5 py-4 sm:px-8 lg:flex-row lg:items-center lg:justify-between lg:px-12">
+            {/* Interactive Rio | Cascais Selector Pills */}
+            <div className="flex flex-wrap items-center gap-3">
+              {(["rio", "cascais"] as UnitId[]).map((id, idx) => {
+                const u = UNITS[id];
+                const selected = activeUnit === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    data-testid={`hero-unit-${id}`}
+                    onClick={() => handleUnitChange(id)}
+                    className={`flex cursor-pointer items-center gap-2.5 rounded-full border px-4 py-2 text-left transition-all ${
+                      selected
+                        ? "border-[#C8A25B] bg-[#C8A25B]/16 text-[#F4EFE6]"
+                        : "border-[#F4EFE6]/14 bg-transparent text-[#F4EFE6]/65 hover:border-[#C8A25B]/45 hover:text-[#F4EFE6]"
                     }`}
                   >
-                    <Check
-                      className={`h-3.5 w-3.5 transition-opacity ${
-                        isSelected ? "opacity-100" : "opacity-0"
-                      }`}
-                    />
-                  </span>
-                </button>
-              );
-            })}
+                    <span className="font-mono text-[10px] tracking-[0.18em] text-[#C8A25B]">
+                      0{idx + 1}
+                    </span>
+                    <span className="text-xs font-medium">
+                      Sult {u.city}
+                    </span>
+                    <span className="hidden text-[11px] text-[#F4EFE6]/55 sm:inline">
+                      · {u.address}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Real-Time Operating Status Indicator */}
+            {liveStatus && (
+              <div className="inline-flex items-center gap-2.5 text-xs font-medium text-[#E5C78B]">
+                <span
+                  className={`h-2 w-2 rounded-full ${
+                    liveStatus.isOpen
+                      ? "bg-emerald-400 shadow-[0_0_12px_rgba(52,211,153,0.85)]"
+                      : "bg-[#C8A25B]"
+                  }`}
+                />
+                <span>{liveStatus.label}</span>
+              </div>
+            )}
           </div>
         </div>
       </section>
 
       {/* =========================================================
-          CHAPTER 2: RECOGNITION RIBBON (Warm Linen #F6F1E7)
+          CHAPTER 2: INTERNATIONAL ACCOLADES (Dark Luxury Obsidian)
          ========================================================= */}
-      <section className="border-b border-[#1D1815]/10 bg-[#F6F1E7] text-[#1D1815]">
-        <div className="mx-auto grid max-w-7xl grid-cols-2 divide-y divide-[#1D1815]/10 px-5 sm:px-8 lg:grid-cols-4 lg:divide-x lg:divide-y-0">
-          {AWARDS.map((award) => (
-            <div key={award.institution + award.region} className="px-4 py-7 lg:px-7">
-              <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#9A3420]">
-                {award.region}
-              </p>
-              <p className="mt-1.5 font-serif text-2xl font-medium text-[#1D1815]">
-                {t(award.title)}
-              </p>
-              <p className="mt-0.5 text-xs text-[#635952]">{award.institution}</p>
-            </div>
-          ))}
+      <section className="relative border-b border-[#C8A25B]/15 bg-[#14100E] py-14 sm:py-16">
+        <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-12">
+          <div className="mb-8 flex items-center gap-4">
+            <Award className="h-4 w-4 text-[#C8A25B]" />
+            <p className="font-mono text-[11px] font-medium uppercase tracking-[0.28em] text-[#C8A25B]">
+              {locale === "pt"
+                ? "Reconhecimento Internacional & Nacional"
+                : "International & National Accolades"}
+            </p>
+            <div className="hairline-brass flex-1 opacity-60" />
+          </div>
+
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            {AWARDS.map((award) => (
+              <div
+                key={award.institution + award.region}
+                className="group rounded-xl border border-[#F4EFE6]/10 bg-[#0D0B0A]/70 p-6 transition-all duration-300 hover:border-[#C8A25B]/45 hover:bg-[#171210]"
+              >
+                <p className="font-mono text-[10px] font-medium uppercase tracking-[0.24em] text-[#C8A25B]">
+                  {award.region}
+                </p>
+                <p className="mt-2 font-serif text-3xl font-normal text-[#F4EFE6] transition-colors group-hover:text-[#E5C78B]">
+                  {t(award.title)}
+                </p>
+                <p className="mt-2 text-xs text-[#F4EFE6]/65">
+                  {award.institution}
+                </p>
+              </div>
+            ))}
+          </div>
         </div>
       </section>
 
       {/* =========================================================
-          CHAPTER 3: A CASA / OUR STORY (Warm Linen Editorial Spread)
+          CHAPTER 3: A CASA / MANIFESTO (Warm Travertine Contrast!)
          ========================================================= */}
       <section
         id="casa"
-        className="scroll-mt-20 bg-[#F6F1E7] py-24 text-[#1D1815] sm:py-32"
+        className="scroll-mt-20 bg-[#F4EFE6] py-24 text-[#1A1512] sm:py-32"
       >
-        <div className="mx-auto grid max-w-7xl items-center gap-14 px-5 sm:px-8 lg:grid-cols-12 lg:gap-16">
+        <div className="mx-auto grid max-w-7xl items-center gap-14 px-5 sm:px-8 lg:grid-cols-12 lg:gap-16 lg:px-12">
           {/* Editorial Story Copy */}
           <motion.div
             initial={{ opacity: 0, y: 24 }}
             whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.25 }}
+            viewport={{ once: true, amount: 0.2 }}
             transition={{ duration: 0.8, ease: EASE_EDITORIAL }}
             className="lg:col-span-6"
           >
-            <p className="font-mono text-[11px] uppercase tracking-[0.24em] text-[#9A3420]">
+            <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.28em] text-[#A63A24]">
               {t(COPY.story.kicker)}
             </p>
-            <h2 className="mt-4 font-serif text-4xl font-normal leading-[1.1] text-[#1D1815] sm:text-5xl">
+            <h2 className="mt-4 font-serif text-4xl font-normal leading-[1.08] text-[#1A1512] sm:text-5xl">
               {t(COPY.story.title)}
             </h2>
 
-            <div className="mt-7 space-y-5 text-[15px] leading-[1.85] text-[#4A413B]">
+            <div className="mt-7 space-y-5 text-[15px] leading-[1.85] text-[#4A4039]">
               <p>{t(COPY.story.p1)}</p>
               <p>{t(COPY.story.p2)}</p>
             </div>
 
-            {/* Editorial Pull-Quote */}
-            <blockquote className="mt-9 border-l-2 border-[#9A3420] pl-6">
-              <p className="font-serif text-2xl italic leading-[1.35] text-[#1D1815]">
+            <blockquote className="mt-9 border-l-2 border-[#A63A24] pl-6">
+              <p className="font-serif text-2xl italic leading-[1.35] text-[#1A1512]">
                 {t(COPY.story.quote)}
               </p>
-              <footer className="mt-3 font-mono text-[11px] uppercase tracking-[0.18em] text-[#635952]">
+              <footer className="mt-3 font-mono text-[11px] uppercase tracking-[0.18em] text-[#6B5D52]">
                 {t(COPY.story.quoteAuthor)}
               </footer>
             </blockquote>
 
-            {/* Subtle Metrics */}
-            <div className="mt-10 grid grid-cols-3 gap-6 border-t border-[#1D1815]/12 pt-8">
+            <div className="mt-10 grid grid-cols-3 gap-6 border-t border-[#1A1512]/14 pt-8">
               {COPY.story.stats.map((st) => (
                 <div key={st.value}>
-                  <p className="font-serif text-4xl font-medium text-[#9A3420]">
+                  <p className="font-serif text-4xl font-medium text-[#A63A24]">
                     {st.value}
                   </p>
-                  <p className="mt-1 text-xs leading-snug text-[#635952]">
+                  <p className="mt-1 text-xs leading-snug text-[#5A4F46]">
                     {t(st.label)}
                   </p>
                 </div>
@@ -470,7 +592,7 @@ export default function SultExperience() {
             </div>
           </motion.div>
 
-          {/* Overlapping Real Sult Diptych (Architectural SULT Sign + Engraved SULT Board!) */}
+          {/* Overlapping Real Sult Diptych + Leadership Signature Card */}
           <motion.div
             initial={{ opacity: 0, y: 28 }}
             whileInView={{ opacity: 1, y: 0 }}
@@ -478,15 +600,15 @@ export default function SultExperience() {
             transition={{ duration: 0.9, ease: EASE_EDITORIAL }}
             className="relative lg:col-span-6"
           >
-            <div className="grid grid-cols-12 items-end gap-4 sm:gap-6">
-              <div className="col-span-7 overflow-hidden rounded-2xl shadow-[0_28px_60px_-24px_rgba(29,24,21,0.38)]">
+            <div className="grid grid-cols-12 items-end gap-4 sm:gap-5">
+              <div className="col-span-7 overflow-hidden rounded-2xl shadow-[0_28px_60px_-20px_rgba(26,21,18,0.34)]">
                 <img
                   src={assetUrl("/images/salao-02.jpg")}
                   alt="Letreiro arquitetônico SULT sobre azulejos ocres"
                   className="aspect-[3/4] w-full object-cover transition-transform duration-700 hover:scale-[1.03]"
                 />
               </div>
-              <div className="col-span-5 -mb-6 overflow-hidden rounded-2xl border-4 border-[#F6F1E7] shadow-[0_28px_60px_-24px_rgba(29,24,21,0.42)]">
+              <div className="col-span-5 -mb-5 overflow-hidden rounded-2xl border-4 border-[#F4EFE6] shadow-[0_28px_60px_-20px_rgba(26,21,18,0.42)]">
                 <img
                   src={assetUrl("/images/prato-06.jpg")}
                   alt="Charcutaria italiana servida na tábua de madeira gravada SULT"
@@ -494,42 +616,81 @@ export default function SultExperience() {
                 />
               </div>
             </div>
-            <p className="mt-10 font-mono text-[11px] uppercase tracking-[0.18em] text-[#635952]">
-              {locale === "pt"
-                ? "Assinatura real da casa · Azulejaria e tábua de oliveira gravada Sult"
-                : "Authentic house craft · Architectural tilework and engraved Sult olive-wood board"}
-            </p>
+
+            {/* Leadership Signature Card */}
+            <div className="mt-9 rounded-2xl border border-[#1A1512]/10 bg-[#EAE2D4] p-5 shadow-md">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.24em] text-[#A63A24]">
+                  {locale === "pt"
+                    ? "Direção Gastronômica · Brasil & Portugal"
+                    : "Culinary Direction · Brazil & Portugal"}
+                </p>
+                <div className="flex items-center gap-3 text-xs font-medium text-[#7D5E24]">
+                  <a
+                    href={UNITS.rio.instagramHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="hover:underline"
+                  >
+                    @sult.restaurante
+                  </a>
+                  <span>·</span>
+                  <a
+                    href={UNITS.cascais.instagramHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="hover:underline"
+                  >
+                    @sult.cascais
+                  </a>
+                </div>
+              </div>
+              <p className="mt-2 font-serif text-xl font-medium text-[#1A1512]">
+                Nelson Soares & Júlia Lottus
+              </p>
+              <p className="mt-1 text-xs leading-relaxed text-[#5A4F46]">
+                {locale === "pt"
+                  ? "Fundador à frente da expansão internacional em Cascais e chef sócia eleita Chef Revelação comandando a cozinha carioca em Botafogo."
+                  : "Founder leading international expansion in Cascais alongside partner-chef Júlia Lottus commanding the Rio de Janeiro flagship."}
+              </p>
+            </div>
           </motion.div>
         </div>
       </section>
 
       {/* =========================================================
-          CHAPTER 4: INTERACTIVE DUAL-COUNTRY REAL MENU (Rio R$ | Cascais €)
+          CHAPTER 4: DARK HAUTE-GASTRONOMIE DUAL-COUNTRY MENU
          ========================================================= */}
       <section
         id="cardapio"
-        className="scroll-mt-20 border-y border-[#1D1815]/10 bg-[#FAF7F1] py-24 text-[#1D1815] sm:py-32"
+        className="scroll-mt-20 relative overflow-hidden bg-[#0D0B0A] py-24 text-[#F4EFE6] sm:py-32"
       >
-        <div className="mx-auto max-w-7xl px-5 sm:px-8">
-          {/* Header + Dual-Unit Toggle */}
-          <div className="flex flex-col justify-between gap-8 border-b border-[#1D1815]/12 pb-10 lg:flex-row lg:items-end">
+        {/* Subtle Candlelight Ambient Glow */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-24 right-0 h-[440px] w-[440px] rounded-full bg-[#A63A24]/14 blur-[150px]"
+        />
+
+        <div className="relative mx-auto max-w-7xl px-5 sm:px-8 lg:px-12">
+          {/* Header + Rio/Cascais Switch */}
+          <div className="flex flex-col justify-between gap-8 lg:flex-row lg:items-end">
             <div className="max-w-2xl">
-              <p className="font-mono text-[11px] uppercase tracking-[0.24em] text-[#9A3420]">
+              <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.28em] text-[#C8A25B]">
                 {t(COPY.menu.kicker)}
               </p>
-              <h2 className="mt-3 font-serif text-4xl font-normal leading-[1.08] text-[#1D1815] sm:text-5xl">
+              <h2 className="mt-4 font-serif text-4xl font-light leading-[1.06] text-[#F4EFE6] sm:text-5xl lg:text-[3.4rem]">
                 {t(COPY.menu.title)}
               </h2>
-              <p className="mt-4 text-[15px] leading-relaxed text-[#574E47]">
+              <p className="mt-4 text-sm leading-relaxed text-[#F4EFE6]/72 sm:text-[15px]">
                 {t(unit.menuNote)}
               </p>
             </div>
 
-            {/* Rio vs Cascais Flagship Menu Switch */}
+            {/* Dual Country Switcher (Obsidian & Champagne Gold) */}
             <div
               role="tablist"
               aria-label="Selecionar unidade do cardápio"
-              className="inline-flex self-start rounded-full border border-[#1D1815]/15 bg-[#EFE9DD] p-1 lg:self-end"
+              className="inline-flex self-start rounded-full border border-[#C8A25B]/35 bg-[#171311] p-1 lg:self-end"
             >
               {(["rio", "cascais"] as UnitId[]).map((id) => {
                 const isSelected = activeUnit === id;
@@ -541,10 +702,10 @@ export default function SultExperience() {
                     data-testid={`menu-unit-${id}`}
                     aria-selected={isSelected}
                     onClick={() => handleUnitChange(id)}
-                    className={`cursor-pointer rounded-full px-5 py-2.5 text-xs font-medium uppercase tracking-[0.14em] transition-all ${
+                    className={`cursor-pointer rounded-full px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.16em] transition-all duration-300 ${
                       isSelected
-                        ? "bg-[#1D1815] text-[#FAF7F1] shadow-sm"
-                        : "text-[#574E47] hover:text-[#1D1815]"
+                        ? "bg-[#C8A25B] text-[#0D0B0A] shadow-[0_0_24px_rgba(200,162,91,0.3)]"
+                        : "text-[#F4EFE6]/70 hover:text-[#F4EFE6]"
                     }`}
                   >
                     {id === "rio" ? "Rio de Janeiro (R$)" : "Cascais (€)"}
@@ -555,28 +716,43 @@ export default function SultExperience() {
           </div>
 
           {/* Category Filter Tabs */}
-          <div className="mt-8 flex flex-wrap gap-2.5">
-            {unit.categories.map((cat) => {
-              const isSelected = cat.id === activeCategory.id;
-              return (
-                <button
-                  key={cat.id}
-                  type="button"
-                  data-testid={`menu-cat-${cat.id}`}
-                  onClick={() => setActiveCategoryId(cat.id)}
-                  className={`cursor-pointer rounded-full border px-5 py-2 text-xs font-medium uppercase tracking-[0.14em] transition-all ${
-                    isSelected
-                      ? "border-[#9A3420] bg-[#9A3420] text-[#FAF7F1]"
-                      : "border-[#1D1815]/15 bg-transparent text-[#4A413B] hover:border-[#1D1815]/40"
-                  }`}
-                >
-                  {t(cat.label)}
-                </button>
-              );
-            })}
+          <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border-b border-[#F4EFE6]/12 pb-5">
+            <div className="flex flex-wrap gap-2 sm:gap-3">
+              {unit.categories.map((cat) => {
+                const isSelected = cat.id === activeCategory.id;
+                return (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    data-testid={`menu-cat-${cat.id}`}
+                    onClick={() => setActiveCategoryId(cat.id)}
+                    className={`cursor-pointer rounded-full px-5 py-2.5 text-xs font-medium uppercase tracking-[0.18em] transition-all duration-300 ${
+                      isSelected
+                        ? "bg-[#C8A25B] font-semibold text-[#0D0B0A] shadow-[0_0_24px_rgba(200,162,91,0.28)]"
+                        : "border border-[#F4EFE6]/15 bg-[#171311]/75 text-[#F4EFE6]/75 hover:border-[#C8A25B]/45 hover:text-[#F4EFE6]"
+                    }`}
+                  >
+                    {t(cat.label)}
+                  </button>
+                );
+              })}
+            </div>
+
+            <a
+              href={unit.bookingUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 rounded-full border border-[#C8A25B]/35 px-4 py-2 font-mono text-[11px] uppercase tracking-[0.16em] text-[#E5C78B] transition-colors hover:border-[#E5C78B] hover:bg-[#C8A25B]/10"
+            >
+              <UtensilsCrossed className="h-3.5 w-3.5" />
+              <span>
+                {unit.city} · {unit.bookingPlatform}
+              </span>
+              <ArrowUpRight className="h-3 w-3" />
+            </a>
           </div>
 
-          {/* Paper Menu + Sticky Dish Photography */}
+          {/* Two-Column Dark Haute-Gastronomie Showcase */}
           <AnimatePresence mode="wait">
             <motion.div
               key={`${activeUnit}-${activeCategory.id}`}
@@ -584,86 +760,91 @@ export default function SultExperience() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
               transition={{ duration: 0.35, ease: EASE_EDITORIAL }}
-              className="mt-12 grid items-start gap-12 lg:grid-cols-12"
+              className="mt-12 grid grid-cols-1 items-start gap-10 lg:grid-cols-12 lg:gap-12"
             >
-              {/* Left: Fine-Dining Menu Sheet */}
+              {/* Left: Sticky Curated Dish Card */}
+              <div className="lg:sticky lg:top-28 lg:col-span-5">
+                <div className="overflow-hidden rounded-2xl border border-[#C8A25B]/25 bg-[#171311] shadow-[0_32px_70px_-24px_rgba(0,0,0,0.8)]">
+                  <div className="relative aspect-[4/4.6] w-full overflow-hidden">
+                    <img
+                      src={assetUrl(activeCategory.image)}
+                      alt={t(activeCategory.imageCaption)}
+                      className="h-full w-full object-cover transition-transform duration-700 hover:scale-105"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#171311] via-[#171311]/15 to-transparent" />
+                    <div className="absolute left-5 top-5 inline-flex items-center gap-2 rounded-full border border-[#C8A25B]/40 bg-[#0D0B0A]/78 px-3.5 py-1.5 backdrop-blur-md">
+                      <Flame className="h-3.5 w-3.5 text-[#C8A25B]" />
+                      <span className="font-mono text-[10px] font-medium uppercase tracking-[0.2em] text-[#F4EFE6]">
+                        {t(activeCategory.label)}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="p-6 sm:p-7">
+                    <p className="font-serif text-xl italic leading-snug text-[#E5C78B]">
+                      {t(activeCategory.imageCaption)}
+                    </p>
+                    <p className="mt-2 text-xs leading-relaxed text-[#F4EFE6]/68">
+                      {t(COPY.menu.reservePrompt)}
+                    </p>
+                    <a
+                      href={unit.bookingUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="group mt-5 flex w-full items-center justify-center gap-2 rounded-full bg-[#C8A25B] px-5 py-3.5 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#0D0B0A] transition-all hover:bg-[#E5C78B]"
+                    >
+                      <span>
+                        {t(COPY.menu.reserveAction)} · {unit.city}
+                      </span>
+                      <ArrowUpRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                    </a>
+                  </div>
+                </div>
+              </div>
+
+              {/* Right: Structured Michelin Menu Items with Gold Prices */}
               <div className="lg:col-span-7">
-                <div className="mb-8 flex items-baseline justify-between border-b border-[#1D1815]/15 pb-4">
+                <div className="mb-6 flex flex-col gap-1 border-b border-[#C8A25B]/25 pb-4 sm:flex-row sm:items-end sm:justify-between">
                   <div>
-                    <h3 className="font-serif text-3xl font-medium text-[#1D1815]">
+                    <h3 className="font-serif text-3xl font-normal text-[#F4EFE6]">
                       {t(activeCategory.label)}
                     </h3>
-                    <p className="mt-1 text-sm text-[#635952]">
+                    <p className="mt-1 text-xs italic text-[#F4EFE6]/62">
                       {t(activeCategory.subtitle)}
                     </p>
                   </div>
-                  <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#9A3420]">
+                  <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#C8A25B]">
                     Sult {unit.city}
                   </span>
                 </div>
 
-                <ul className="divide-y divide-[#1D1815]/10">
+                <ul className="divide-y divide-[#F4EFE6]/10">
                   {activeCategory.items.map((dish) => (
-                    <li key={dish.id} className="py-6 first:pt-1">
+                    <li key={dish.id} className="group py-5 first:pt-1">
                       <div className="flex items-baseline gap-3">
-                        <h4 className="font-serif text-2xl font-medium text-[#1D1815]">
+                        <h4 className="font-serif text-2xl font-normal text-[#F4EFE6] transition-colors group-hover:text-[#E5C78B]">
                           {t(dish.name)}
                         </h4>
                         {dish.tag && (
-                          <span className="shrink-0 rounded-full bg-[#9A3420]/10 px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.12em] text-[#9A3420]">
+                          <span className="shrink-0 rounded-full border border-[#C8A25B]/35 bg-[#C8A25B]/12 px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.14em] text-[#E5C78B]">
                             {t(dish.tag)}
                           </span>
                         )}
-                        <span className="menu-leader hidden h-4 flex-1 sm:block" />
-                        <span className="ml-auto shrink-0 font-mono text-base font-medium text-[#1D1815]">
+                        <span className="menu-leader-dark hidden h-4 flex-1 sm:block" />
+                        <span className="ml-auto shrink-0 font-mono text-[15px] font-semibold text-[#E5C78B]">
                           {dish.price}
                         </span>
                       </div>
-                      <p className="mt-2 max-w-xl text-sm leading-[1.7] text-[#574E47]">
+                      <p className="mt-2 max-w-xl text-sm leading-[1.7] text-[#F4EFE6]/68">
                         {t(dish.description)}
                       </p>
                     </li>
                   ))}
                 </ul>
 
-                <p className="mt-8 font-mono text-[11px] leading-relaxed text-[#7A6F67]">
+                <p className="mt-8 rounded-xl border border-[#F4EFE6]/10 bg-[#171311]/75 px-4 py-3.5 font-mono text-[11px] leading-relaxed text-[#F4EFE6]/62">
                   * {t(unit.currencyNote)}
                 </p>
-              </div>
-
-              {/* Right: Curated Dish Portrait + Direct Table CTA */}
-              <div className="lg:sticky lg:top-28 lg:col-span-5">
-                <div className="overflow-hidden rounded-2xl bg-[#13100E] shadow-[0_30px_60px_-28px_rgba(29,24,21,0.45)]">
-                  <img
-                    src={assetUrl(activeCategory.image)}
-                    alt={t(activeCategory.imageCaption)}
-                    className="aspect-[4/5] w-full object-cover"
-                  />
-                  <div className="p-6 text-[#F6F1E7]">
-                    <p className="font-serif text-lg italic leading-snug text-[#EAD6B3]">
-                      {t(activeCategory.imageCaption)}
-                    </p>
-                    <div className="mt-5 flex items-center justify-between gap-4 border-t border-[#F6F1E7]/12 pt-5">
-                      <div>
-                        <p className="text-xs text-[#D8CBB8]/80">
-                          {t(COPY.menu.reservePrompt)}
-                        </p>
-                        <p className="mt-0.5 font-mono text-[11px] uppercase tracking-[0.14em] text-[#B59052]">
-                          {unit.city} · {unit.bookingPlatform}
-                        </p>
-                      </div>
-                      <a
-                        href={unit.bookingUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#9A3420] px-4 py-2.5 text-[11px] font-medium uppercase tracking-[0.14em] text-[#FAF7F1] transition-colors hover:bg-[#B23E27]"
-                      >
-                        <span>{t(COPY.menu.reserveAction)}</span>
-                        <ArrowUpRight className="h-3.5 w-3.5" />
-                      </a>
-                    </div>
-                  </div>
-                </div>
               </div>
             </motion.div>
           </AnimatePresence>
@@ -671,14 +852,13 @@ export default function SultExperience() {
       </section>
 
       {/* =========================================================
-          CHAPTER 5: NATURAL WINES & BAR (Candlelit Espresso #13100E)
+          CHAPTER 5: NATURAL WINES & COQUETELARIA (Candlelit Espresso)
          ========================================================= */}
       <section
         id="vinhos"
-        className="scroll-mt-20 relative overflow-hidden bg-[#13100E] py-24 text-[#F6F1E7] sm:py-32"
+        className="scroll-mt-20 relative overflow-hidden border-t border-[#C8A25B]/15 bg-[#14100E] py-24 text-[#F4EFE6] sm:py-32"
       >
-        <div className="mx-auto grid max-w-7xl items-center gap-14 px-5 sm:px-8 lg:grid-cols-12">
-          {/* Moody Candlelit Imagery */}
+        <div className="mx-auto grid max-w-7xl items-center gap-14 px-5 sm:px-8 lg:grid-cols-12 lg:px-12">
           <motion.div
             initial={{ opacity: 0, y: 24 }}
             whileInView={{ opacity: 1, y: 0 }}
@@ -686,16 +866,16 @@ export default function SultExperience() {
             transition={{ duration: 0.85, ease: EASE_EDITORIAL }}
             className="lg:col-span-6"
           >
-            <div className="relative overflow-hidden rounded-2xl border border-[#B59052]/20">
+            <div className="relative overflow-hidden rounded-2xl border border-[#C8A25B]/25 shadow-[0_28px_70px_-24px_rgba(0,0,0,0.8)]">
               <img
                 src={assetUrl("/images/banner-reserva.jpg")}
                 alt="Taça de vinho natural e pão artesanal à luz de velas no Sult"
                 className="aspect-[16/11] w-full object-cover"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#13100E]/75 via-transparent to-transparent" />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#0D0B0A]/80 via-transparent to-transparent" />
               <div className="absolute bottom-5 left-5 right-5 flex items-center justify-between">
-                <span className="inline-flex items-center gap-2 rounded-full bg-[#13100E]/75 px-3.5 py-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-[#E6C993] backdrop-blur-md">
-                  <Wine className="h-3.5 w-3.5 text-[#B59052]" />
+                <span className="inline-flex items-center gap-2 rounded-full border border-[#C8A25B]/35 bg-[#0D0B0A]/78 px-3.5 py-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-[#E5C78B] backdrop-blur-md">
+                  <Wine className="h-3.5 w-3.5 text-[#C8A25B]" />
                   {locale === "pt"
                     ? "Baixa Intervenção · Orgânicos · Biodinâmicos"
                     : "Low-Intervention · Organic · Biodynamic"}
@@ -704,7 +884,6 @@ export default function SultExperience() {
             </div>
           </motion.div>
 
-          {/* Cellar & Bar Copy */}
           <motion.div
             initial={{ opacity: 0, y: 24 }}
             whileInView={{ opacity: 1, y: 0 }}
@@ -712,25 +891,25 @@ export default function SultExperience() {
             transition={{ duration: 0.85, ease: EASE_EDITORIAL }}
             className="lg:col-span-6"
           >
-            <p className="font-mono text-[11px] uppercase tracking-[0.24em] text-[#B59052]">
+            <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.28em] text-[#C8A25B]">
               {t(COPY.wines.kicker)}
             </p>
-            <h2 className="mt-4 font-serif text-4xl font-light leading-[1.1] text-[#FAF7F1] sm:text-5xl">
+            <h2 className="mt-4 font-serif text-4xl font-light leading-[1.08] text-[#F4EFE6] sm:text-5xl">
               {t(COPY.wines.title)}
             </h2>
-            <p className="mt-6 text-[15px] leading-[1.85] text-[#D8CBB8]/90">
+            <p className="mt-6 text-[15px] leading-[1.85] text-[#F4EFE6]/76">
               {t(COPY.wines.description)}
             </p>
 
-            <div className="mt-9 space-y-5 border-t border-[#F6F1E7]/12 pt-8">
+            <div className="mt-9 space-y-5 border-t border-[#C8A25B]/20 pt-8">
               {COPY.wines.highlights.map((hl) => (
                 <div key={hl.title.pt} className="flex gap-4">
-                  <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#B59052]" />
+                  <span className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#C8A25B]" />
                   <div>
-                    <h3 className="font-serif text-xl font-medium text-[#FAF7F1]">
+                    <h3 className="font-serif text-2xl font-normal text-[#F4EFE6]">
                       {t(hl.title)}
                     </h3>
-                    <p className="mt-1 text-sm leading-relaxed text-[#C6B8A6]">
+                    <p className="mt-1 text-sm leading-relaxed text-[#F4EFE6]/68">
                       {t(hl.text)}
                     </p>
                   </div>
@@ -742,82 +921,134 @@ export default function SultExperience() {
       </section>
 
       {/* =========================================================
-          CHAPTER 6: EDITORIAL VISUAL GALLERY + FULLSCREEN LIGHTBOX
+          CHAPTER 6: ASYMMETRIC EDITORIAL MAGAZINE GALLERY (Dark)
          ========================================================= */}
       <section
         id="galeria"
-        className="scroll-mt-20 bg-[#F6F1E7] py-24 text-[#1D1815] sm:py-32"
+        className="scroll-mt-20 border-t border-[#C8A25B]/15 bg-[#0D0B0A] py-24 text-[#F4EFE6] sm:py-32"
       >
-        <div className="mx-auto max-w-7xl px-5 sm:px-8">
-          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-            <div>
-              <p className="font-mono text-[11px] uppercase tracking-[0.24em] text-[#9A3420]">
+        <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-12">
+          <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
+            <div className="max-w-2xl">
+              <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.28em] text-[#C8A25B]">
                 {t(COPY.gallery.kicker)}
               </p>
-              <h2 className="mt-3 font-serif text-4xl font-normal text-[#1D1815] sm:text-5xl">
+              <h2 className="mt-4 font-serif text-4xl font-light leading-[1.08] text-[#F4EFE6] sm:text-5xl">
                 {t(COPY.gallery.title)}
               </h2>
             </div>
-            <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#635952]">
+            <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-[#C8A25B]/85">
               {t(COPY.gallery.hint)}
             </p>
           </div>
 
-          <div className="mt-12 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {GALLERY_ITEMS.map((item, idx) => (
-              <motion.button
-                key={item.id}
+          {/* Editorial Asymmetric Magazine Grid (8+4 top row, 4+4+4 second row) */}
+          <div className="mt-14 grid grid-cols-1 gap-5 md:grid-cols-12">
+            {/* Row 1 Left: 8-col Feature Wide */}
+            {GALLERY_ITEMS[0] && (
+              <button
                 type="button"
-                onClick={() => setLightboxIndex(idx)}
-                initial={{ opacity: 0, y: 18 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.15 }}
-                transition={{
-                  duration: 0.65,
-                  delay: idx * 0.06,
-                  ease: EASE_EDITORIAL,
-                }}
-                className="group relative cursor-pointer overflow-hidden rounded-2xl bg-[#1D1815] text-left focus:outline-none focus:ring-2 focus:ring-[#9A3420]"
+                onClick={() => setLightboxIndex(0)}
+                className="group relative block aspect-[16/10] w-full cursor-pointer overflow-hidden rounded-2xl border border-[#F4EFE6]/10 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8A25B] md:col-span-8"
               >
-                <div className="aspect-[4/3] w-full overflow-hidden">
+                <img
+                  src={assetUrl(GALLERY_ITEMS[0].src)}
+                  alt={t(GALLERY_ITEMS[0].alt)}
+                  className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#0D0B0A]/90 via-[#0D0B0A]/20 to-transparent" />
+                <div className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-full border border-[#F4EFE6]/25 bg-[#0D0B0A]/65 text-[#F4EFE6] opacity-0 backdrop-blur-sm transition-opacity duration-300 group-hover:opacity-100">
+                  <Expand className="h-4 w-4" />
+                </div>
+                <div className="absolute inset-x-0 bottom-0 p-6 sm:p-8">
+                  <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#E5C78B]">
+                    {t(GALLERY_ITEMS[0].location)}
+                  </p>
+                  <p className="mt-1.5 font-serif text-2xl font-normal text-[#F4EFE6] sm:text-3xl">
+                    {t(GALLERY_ITEMS[0].caption)}
+                  </p>
+                </div>
+              </button>
+            )}
+
+            {/* Row 1 Right: 4-col Tall Signature Lasagna */}
+            {GALLERY_ITEMS[1] && (
+              <button
+                type="button"
+                onClick={() => setLightboxIndex(1)}
+                className="group relative block aspect-[4/5] w-full cursor-pointer overflow-hidden rounded-2xl border border-[#F4EFE6]/10 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8A25B] md:col-span-4 md:aspect-auto md:h-full"
+              >
+                <img
+                  src={assetUrl(GALLERY_ITEMS[1].src)}
+                  alt={t(GALLERY_ITEMS[1].alt)}
+                  className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#0D0B0A]/90 via-[#0D0B0A]/20 to-transparent" />
+                <div className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-full border border-[#F4EFE6]/25 bg-[#0D0B0A]/65 text-[#F4EFE6] opacity-0 backdrop-blur-sm transition-opacity duration-300 group-hover:opacity-100">
+                  <Expand className="h-4 w-4" />
+                </div>
+                <div className="absolute inset-x-0 bottom-0 p-6">
+                  <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#E5C78B]">
+                    {t(GALLERY_ITEMS[1].location)}
+                  </p>
+                  <p className="mt-1.5 font-serif text-2xl font-normal text-[#F4EFE6]">
+                    {t(GALLERY_ITEMS[1].caption)}
+                  </p>
+                </div>
+              </button>
+            )}
+
+            {/* Row 2: 3 Curated Editorial Cards */}
+            {[2, 3, 5].map((idx) => {
+              const item = GALLERY_ITEMS[idx];
+              if (!item) return null;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setLightboxIndex(idx)}
+                  className="group relative block aspect-[4/3] w-full cursor-pointer overflow-hidden rounded-2xl border border-[#F4EFE6]/10 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8A25B] md:col-span-4"
+                >
                   <img
                     src={assetUrl(item.src)}
                     alt={t(item.alt)}
                     className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
                   />
-                </div>
-                <div className="absolute inset-0 bg-gradient-to-t from-[#13100E]/85 via-[#13100E]/15 to-transparent opacity-85 transition-opacity group-hover:opacity-95" />
-                <div className="absolute inset-x-0 bottom-0 p-5 text-[#FAF7F1]">
-                  <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#E6C993]">
-                    {t(item.location)}
-                  </p>
-                  <p className="mt-1 font-serif text-lg leading-snug">
-                    {t(item.caption)}
-                  </p>
-                </div>
-              </motion.button>
-            ))}
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#0D0B0A]/90 via-[#0D0B0A]/20 to-transparent" />
+                  <div className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-full border border-[#F4EFE6]/25 bg-[#0D0B0A]/65 text-[#F4EFE6] opacity-0 backdrop-blur-sm transition-opacity duration-300 group-hover:opacity-100">
+                    <Expand className="h-4 w-4" />
+                  </div>
+                  <div className="absolute inset-x-0 bottom-0 p-5">
+                    <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#E5C78B]">
+                      {t(item.location)}
+                    </p>
+                    <p className="mt-1 font-serif text-xl font-normal leading-snug text-[#F4EFE6]">
+                      {t(item.caption)}
+                    </p>
+                  </div>
+                </button>
+              );
+            })}
           </div>
         </div>
       </section>
 
       {/* =========================================================
-          CHAPTER 7: PRIVATE EVENTS & BUYOUTS (High-Ticket Revenue Engine!)
+          CHAPTER 7: PRIVATE EVENTS & BUYOUTS (High-Ticket Engine)
          ========================================================= */}
       <section
         id="eventos"
-        className="scroll-mt-20 relative overflow-hidden bg-[#13100E] py-24 text-[#F6F1E7] sm:py-32"
+        className="scroll-mt-20 relative overflow-hidden border-t border-[#C8A25B]/15 bg-[#14100E] py-24 text-[#F4EFE6] sm:py-32"
       >
-        <div className="mx-auto grid max-w-7xl items-center gap-14 px-5 sm:px-8 lg:grid-cols-12">
-          {/* Left: Embroidered SULT Napkin Editorial Backdrop + Value Prop */}
+        <div className="mx-auto grid max-w-7xl items-center gap-14 px-5 sm:px-8 lg:grid-cols-12 lg:px-12">
           <div className="lg:col-span-6">
-            <p className="font-mono text-[11px] uppercase tracking-[0.24em] text-[#B59052]">
+            <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.28em] text-[#C8A25B]">
               {t(COPY.events.kicker)}
             </p>
-            <h2 className="mt-4 font-serif text-4xl font-light leading-[1.08] text-[#FAF7F1] sm:text-5xl">
+            <h2 className="mt-4 font-serif text-4xl font-light leading-[1.08] text-[#F4EFE6] sm:text-5xl">
               {t(COPY.events.title)}
             </h2>
-            <p className="mt-5 text-[15px] leading-[1.85] text-[#D8CBB8]/90">
+            <p className="mt-5 text-[15px] leading-[1.85] text-[#F4EFE6]/76">
               {t(COPY.events.description)}
             </p>
 
@@ -825,9 +1056,9 @@ export default function SultExperience() {
               {COPY.events.perks.map((perk) => (
                 <li
                   key={perk.pt}
-                  className="flex items-center gap-3 text-sm text-[#EAE2D6]"
+                  className="flex items-center gap-3 text-sm text-[#F4EFE6]/88"
                 >
-                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#1F4536] text-[#E6C993]">
+                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-[#C8A25B]/45 bg-[#C8A25B]/12 text-[#E5C78B]">
                     <Check className="h-3 w-3" />
                   </span>
                   <span>{t(perk)}</span>
@@ -835,7 +1066,7 @@ export default function SultExperience() {
               ))}
             </ul>
 
-            <div className="mt-9 overflow-hidden rounded-2xl border border-[#B59052]/20">
+            <div className="mt-9 overflow-hidden rounded-2xl border border-[#C8A25B]/25 shadow-2xl">
               <img
                 src={assetUrl("/images/banner-contato.jpg")}
                 alt="Guardanapo de linho bordado SULT e talheres sobre mesa iluminada"
@@ -844,25 +1075,23 @@ export default function SultExperience() {
             </div>
           </div>
 
-          {/* Right: Sleek Concierge Event Inquiry Card */}
           <div className="lg:col-span-6">
             <form
               onSubmit={handleEventSubmit}
-              className="rounded-3xl border border-[#B59052]/25 bg-[#1B1714] p-7 shadow-[0_32px_70px_-30px_rgba(0,0,0,0.8)] sm:p-9"
+              className="rounded-3xl border border-[#C8A25B]/28 bg-[#0D0B0A] p-7 shadow-[0_32px_70px_-30px_rgba(0,0,0,0.85)] sm:p-9"
             >
-              <div className="flex items-center gap-2.5 text-[#E6C993]">
-                <Sparkles className="h-4 w-4" />
-                <span className="font-mono text-[11px] uppercase tracking-[0.2em]">
+              <div className="flex items-center gap-2.5 text-[#E5C78B]">
+                <Sparkles className="h-4 w-4 text-[#C8A25B]" />
+                <span className="font-mono text-[11px] uppercase tracking-[0.22em]">
                   Concierge Sult
                 </span>
               </div>
-              <h3 className="mt-2 font-serif text-3xl font-normal text-[#FAF7F1]">
+              <h3 className="mt-2 font-serif text-3xl font-normal text-[#F4EFE6]">
                 {t(COPY.events.form.title)}
               </h3>
 
-              {/* Unit selector */}
               <div className="mt-6">
-                <label className="block font-mono text-[10px] uppercase tracking-[0.18em] text-[#C6B8A6]">
+                <label className="block font-mono text-[10px] uppercase tracking-[0.2em] text-[#C8A25B]/85">
                   {t(COPY.events.form.unitLabel)}
                 </label>
                 <div className="mt-2 grid grid-cols-2 gap-2.5">
@@ -873,8 +1102,8 @@ export default function SultExperience() {
                       onClick={() => setEventUnit(id)}
                       className={`cursor-pointer rounded-xl border px-4 py-3 text-left text-xs font-medium transition-all ${
                         eventUnit === id
-                          ? "border-[#B59052] bg-[#9A3420]/20 text-[#FAF7F1]"
-                          : "border-[#F6F1E7]/12 bg-[#13100E]/60 text-[#C6B8A6] hover:border-[#F6F1E7]/30"
+                          ? "border-[#C8A25B] bg-[#C8A25B]/15 text-[#F4EFE6]"
+                          : "border-[#F4EFE6]/12 bg-[#14100E] text-[#F4EFE6]/68 hover:border-[#C8A25B]/45"
                       }`}
                     >
                       {id === "rio"
@@ -889,7 +1118,7 @@ export default function SultExperience() {
                 <div className="sm:col-span-2">
                   <label
                     htmlFor="event-name"
-                    className="block font-mono text-[10px] uppercase tracking-[0.18em] text-[#C6B8A6]"
+                    className="block font-mono text-[10px] uppercase tracking-[0.2em] text-[#C8A25B]/85"
                   >
                     {t(COPY.events.form.nameLabel)}
                   </label>
@@ -900,16 +1129,16 @@ export default function SultExperience() {
                     value={eventName}
                     onChange={(e) => setEventName(e.target.value)}
                     placeholder={t(COPY.events.form.namePlaceholder)}
-                    className="mt-2 w-full rounded-xl border border-[#F6F1E7]/15 bg-[#13100E] px-4 py-3 text-sm text-[#FAF7F1] placeholder-[#7A6F67] focus:border-[#B59052] focus:outline-none"
+                    className="mt-2 w-full rounded-xl border border-[#F4EFE6]/15 bg-[#14100E] px-4 py-3 text-sm text-[#F4EFE6] placeholder-[#7C7168] focus:border-[#C8A25B] focus:outline-none"
                   />
                 </div>
 
                 <div>
                   <label
                     htmlFor="event-date"
-                    className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-[#C6B8A6]"
+                    className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.2em] text-[#C8A25B]/85"
                   >
-                    <Calendar className="h-3 w-3 text-[#B59052]" />
+                    <Calendar className="h-3 w-3 text-[#C8A25B]" />
                     {t(COPY.events.form.dateLabel)}
                   </label>
                   <input
@@ -918,23 +1147,23 @@ export default function SultExperience() {
                     value={eventDate}
                     onChange={(e) => setEventDate(e.target.value)}
                     style={{ colorScheme: "dark" }}
-                    className="mt-2 w-full rounded-xl border border-[#F6F1E7]/15 bg-[#13100E] px-4 py-3 text-sm text-[#FAF7F1] focus:border-[#B59052] focus:outline-none"
+                    className="mt-2 w-full rounded-xl border border-[#F4EFE6]/15 bg-[#14100E] px-4 py-3 text-sm text-[#F4EFE6] focus:border-[#C8A25B] focus:outline-none"
                   />
                 </div>
 
                 <div>
                   <label
                     htmlFor="event-guests"
-                    className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-[#C6B8A6]"
+                    className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.2em] text-[#C8A25B]/85"
                   >
-                    <Users className="h-3 w-3 text-[#B59052]" />
+                    <Users className="h-3 w-3 text-[#C8A25B]" />
                     {t(COPY.events.form.guestsLabel)}
                   </label>
                   <select
                     id="event-guests"
                     value={eventGuests}
                     onChange={(e) => setEventGuests(e.target.value)}
-                    className="mt-2 w-full rounded-xl border border-[#F6F1E7]/15 bg-[#13100E] px-4 py-3 text-sm text-[#FAF7F1] focus:border-[#B59052] focus:outline-none"
+                    className="mt-2 w-full rounded-xl border border-[#F4EFE6]/15 bg-[#14100E] px-4 py-3 text-sm text-[#F4EFE6] focus:border-[#C8A25B] focus:outline-none"
                   >
                     <option value="12–20">12 – 20</option>
                     <option value="20–35">20 – 35</option>
@@ -945,7 +1174,7 @@ export default function SultExperience() {
                 <div className="sm:col-span-2">
                   <label
                     htmlFor="event-occasion"
-                    className="block font-mono text-[10px] uppercase tracking-[0.18em] text-[#C6B8A6]"
+                    className="block font-mono text-[10px] uppercase tracking-[0.2em] text-[#C8A25B]/85"
                   >
                     {t(COPY.events.form.occasionLabel)}
                   </label>
@@ -955,7 +1184,7 @@ export default function SultExperience() {
                     onChange={(e) =>
                       setEventOccasionIdx(Number(e.target.value))
                     }
-                    className="mt-2 w-full rounded-xl border border-[#F6F1E7]/15 bg-[#13100E] px-4 py-3 text-sm text-[#FAF7F1] focus:border-[#B59052] focus:outline-none"
+                    className="mt-2 w-full rounded-xl border border-[#F4EFE6]/15 bg-[#14100E] px-4 py-3 text-sm text-[#F4EFE6] focus:border-[#C8A25B] focus:outline-none"
                   >
                     {COPY.events.form.occasions[locale].map((occ, i) => (
                       <option key={occ} value={i}>
@@ -968,7 +1197,7 @@ export default function SultExperience() {
                 <div className="sm:col-span-2">
                   <label
                     htmlFor="event-notes"
-                    className="block font-mono text-[10px] uppercase tracking-[0.18em] text-[#C6B8A6]"
+                    className="block font-mono text-[10px] uppercase tracking-[0.2em] text-[#C8A25B]/85"
                   >
                     {t(COPY.events.form.notesLabel)}
                   </label>
@@ -978,21 +1207,21 @@ export default function SultExperience() {
                     value={eventNotes}
                     onChange={(e) => setEventNotes(e.target.value)}
                     placeholder={t(COPY.events.form.notesPlaceholder)}
-                    className="mt-2 w-full resize-none rounded-xl border border-[#F6F1E7]/15 bg-[#13100E] px-4 py-3 text-sm text-[#FAF7F1] placeholder-[#7A6F67] focus:border-[#B59052] focus:outline-none"
+                    className="mt-2 w-full resize-none rounded-xl border border-[#F4EFE6]/15 bg-[#14100E] px-4 py-3 text-sm text-[#F4EFE6] placeholder-[#7C7168] focus:border-[#C8A25B] focus:outline-none"
                   />
                 </div>
               </div>
 
               <button
                 type="submit"
-                className="mt-6 flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#9A3420] px-6 py-4 text-xs font-medium uppercase tracking-[0.16em] text-[#FAF7F1] transition-all hover:bg-[#B23E27]"
+                className="mt-6 flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#C8A25B] px-6 py-4 text-xs font-semibold uppercase tracking-[0.18em] text-[#0D0B0A] shadow-[0_12px_36px_rgba(200,162,91,0.28)] transition-all hover:bg-[#E5C78B]"
               >
                 <span>{t(COPY.events.form.submit)}</span>
                 <ArrowUpRight className="h-4 w-4" />
               </button>
 
               {eventSubmitted && (
-                <p className="mt-4 rounded-xl border border-[#1F4536] bg-[#1F4536]/30 px-4 py-3 text-xs leading-relaxed text-[#E6C993]">
+                <p className="mt-4 rounded-xl border border-[#C8A25B]/35 bg-[#C8A25B]/10 px-4 py-3 text-xs leading-relaxed text-[#E5C78B]">
                   {t(COPY.events.form.success)}
                 </p>
               )}
@@ -1002,18 +1231,18 @@ export default function SultExperience() {
       </section>
 
       {/* =========================================================
-          CHAPTER 8: DUAL-UNIT LOCATIONS, HOURS & RESERVATIONS
+          CHAPTER 8: DUAL-UNIT LOCATIONS & RESERVATIONS (Warm Parchment)
          ========================================================= */}
       <section
         id="unidades"
-        className="scroll-mt-20 bg-[#F6F1E7] py-24 text-[#1D1815] sm:py-32"
+        className="scroll-mt-20 bg-[#F4EFE6] py-24 text-[#1A1512] sm:py-32"
       >
-        <div className="mx-auto max-w-7xl px-5 sm:px-8">
+        <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-12">
           <div className="max-w-2xl">
-            <p className="font-mono text-[11px] uppercase tracking-[0.24em] text-[#9A3420]">
+            <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.28em] text-[#A63A24]">
               {t(COPY.unitsSection.kicker)}
             </p>
-            <h2 className="mt-3 font-serif text-4xl font-normal text-[#1D1815] sm:text-5xl">
+            <h2 className="mt-3 font-serif text-4xl font-normal text-[#1A1512] sm:text-5xl">
               {t(COPY.unitsSection.title)}
             </h2>
           </div>
@@ -1024,11 +1253,11 @@ export default function SultExperience() {
               return (
                 <article
                   key={id}
-                  className="flex flex-col justify-between rounded-3xl border border-[#1D1815]/12 bg-[#FAF7F1] p-8 shadow-[0_24px_54px_-34px_rgba(29,24,21,0.28)] sm:p-10"
+                  className="flex flex-col justify-between rounded-3xl border border-[#1A1512]/12 bg-[#FAF7F1] p-8 shadow-[0_24px_54px_-34px_rgba(26,21,18,0.24)] sm:p-10"
                 >
                   <div>
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="rounded-full bg-[#9A3420]/10 px-3.5 py-1 font-mono text-[10px] uppercase tracking-[0.16em] text-[#9A3420]">
+                      <span className="rounded-full bg-[#A63A24]/10 px-3.5 py-1 font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-[#A63A24]">
                         {t(u.badge)}
                       </span>
                       <span className="font-mono text-[11px] text-[#7A6F67]">
@@ -1036,56 +1265,56 @@ export default function SultExperience() {
                       </span>
                     </div>
 
-                    <h3 className="mt-5 font-serif text-4xl font-medium text-[#1D1815]">
+                    <h3 className="mt-5 font-serif text-4xl font-medium text-[#1A1512]">
                       Sult {u.city}
                     </h3>
-                    <p className="mt-1 text-sm text-[#635952]">
+                    <p className="mt-1 text-sm text-[#5A4F46]">
                       {t(u.neighborhood)}
                     </p>
 
-                    {/* Address & Contact */}
-                    <div className="mt-7 space-y-3 border-y border-[#1D1815]/10 py-6 text-sm text-[#3A322D]">
+                    <div className="mt-7 space-y-3 border-y border-[#1A1512]/10 py-6 text-sm text-[#3A322D]">
                       <div className="flex items-start gap-3">
-                        <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#9A3420]" />
+                        <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#A63A24]" />
                         <div>
-                          <p className="font-medium text-[#1D1815]">{u.address}</p>
-                          <p className="text-[#635952]">{u.postal}</p>
+                          <p className="font-medium text-[#1A1512]">
+                            {u.address}
+                          </p>
+                          <p className="text-[#5A4F46]">{u.postal}</p>
                         </div>
                       </div>
                       <div className="flex items-center gap-3">
-                        <Phone className="h-4 w-4 shrink-0 text-[#9A3420]" />
+                        <Phone className="h-4 w-4 shrink-0 text-[#A63A24]" />
                         <span>{u.phone}</span>
                         {u.email && (
-                          <span className="text-[#635952]">· {u.email}</span>
+                          <span className="text-[#5A4F46]">· {u.email}</span>
                         )}
                       </div>
                       <div className="flex items-center gap-3">
-                        <Instagram className="h-4 w-4 shrink-0 text-[#9A3420]" />
+                        <Instagram className="h-4 w-4 shrink-0 text-[#A63A24]" />
                         <a
                           href={u.instagramHref}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="underline decoration-[#9A3420]/40 underline-offset-4 transition-colors hover:text-[#9A3420]"
+                          className="underline decoration-[#A63A24]/40 underline-offset-4 transition-colors hover:text-[#A63A24]"
                         >
                           {u.instagramHandle}
                         </a>
                       </div>
                     </div>
 
-                    {/* Exact Opening Hours */}
                     <div className="mt-6">
-                      <p className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.18em] text-[#635952]">
-                        <Clock className="h-3.5 w-3.5 text-[#9A3420]" />
+                      <p className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.2em] text-[#5A4F46]">
+                        <Clock className="h-3.5 w-3.5 text-[#A63A24]" />
                         {t(COPY.unitsSection.hoursTitle)}
                       </p>
                       <dl className="mt-3.5 space-y-2 text-sm">
                         {u.hours.map((row) => (
                           <div
                             key={row.days.pt}
-                            className="flex items-center justify-between gap-4 border-b border-dashed border-[#1D1815]/10 pb-2 last:border-b-0"
+                            className="flex items-center justify-between gap-4 border-b border-dashed border-[#1A1512]/10 pb-2 last:border-b-0"
                           >
-                            <dt className="text-[#4A413B]">{t(row.days)}</dt>
-                            <dd className="font-mono text-xs text-[#1D1815]">
+                            <dt className="text-[#4A4039]">{t(row.days)}</dt>
+                            <dd className="font-mono text-xs text-[#1A1512]">
                               {row.time}
                             </dd>
                           </div>
@@ -1094,13 +1323,12 @@ export default function SultExperience() {
                     </div>
                   </div>
 
-                  {/* Direct Booking + Maps Actions */}
                   <div className="mt-8 flex flex-wrap items-center gap-3">
                     <a
                       href={u.bookingUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-[#9A3420] px-6 py-3.5 text-xs font-medium uppercase tracking-[0.15em] text-[#FAF7F1] transition-colors hover:bg-[#7D2817]"
+                      className="inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-[#1A1512] px-6 py-3.5 text-xs font-semibold uppercase tracking-[0.16em] text-[#E5C78B] transition-all hover:bg-[#2B231E]"
                     >
                       <span>
                         {t(COPY.unitsSection.bookVia)} {u.bookingPlatform}
@@ -1111,7 +1339,7 @@ export default function SultExperience() {
                       href={u.mapsUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center justify-center gap-1.5 rounded-full border border-[#1D1815]/20 px-5 py-3.5 text-xs font-medium uppercase tracking-[0.14em] text-[#1D1815] transition-colors hover:border-[#1D1815]"
+                      className="inline-flex items-center justify-center gap-1.5 rounded-full border border-[#1A1512]/25 px-5 py-3.5 text-xs font-medium uppercase tracking-[0.14em] text-[#1A1512] transition-colors hover:border-[#1A1512]"
                     >
                       <span>{t(COPY.unitsSection.directions)}</span>
                       <ArrowUpRight className="h-3.5 w-3.5" />
@@ -1125,19 +1353,19 @@ export default function SultExperience() {
       </section>
 
       {/* =========================================================
-          MINIMAL ARCHITECTURAL FOOTER
+          MINIMAL ARCHITECTURAL FOOTER (Obsidian + Brass)
          ========================================================= */}
-      <footer className="border-t border-[#B59052]/20 bg-[#13100E] py-16 text-[#D8CBB8]">
-        <div className="mx-auto max-w-7xl px-5 sm:px-8">
+      <footer className="border-t border-[#C8A25B]/20 bg-[#0D0B0A] py-16 text-[#D8CBB8]">
+        <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-12">
           <div className="flex flex-col justify-between gap-10 md:flex-row md:items-end">
             <div>
-              <p className="font-serif text-4xl font-medium tracking-[0.26em] text-[#FAF7F1]">
+              <p className="font-serif text-4xl font-medium tracking-[0.28em] text-[#F4EFE6]">
                 SULT
               </p>
               <p className="mt-2 text-sm text-[#B8A997]">
                 {t(COPY.footer.tagline)}
               </p>
-              <p className="mt-4 font-mono text-[11px] uppercase tracking-[0.18em] text-[#B59052]">
+              <p className="mt-4 font-mono text-[11px] uppercase tracking-[0.2em] text-[#C8A25B]">
                 Guia Michelin · Bib Gourmand · VEJA Rio · 50 Best Discovery
               </p>
             </div>
@@ -1147,38 +1375,36 @@ export default function SultExperience() {
                 href={UNITS.rio.instagramHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="transition-colors hover:text-[#FAF7F1]"
+                className="transition-colors hover:text-[#E5C78B]"
               >
                 @sult.restaurante
               </a>
-              <span className="text-[#B59052]/40">·</span>
+              <span className="text-[#C8A25B]/40">·</span>
               <a
                 href={UNITS.cascais.instagramHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="transition-colors hover:text-[#FAF7F1]"
+                className="transition-colors hover:text-[#E5C78B]"
               >
                 @sult.cascais
               </a>
-              <span className="text-[#B59052]/40">·</span>
+              <span className="text-[#C8A25B]/40">·</span>
               <button
                 type="button"
                 onClick={() => setLocale(locale === "pt" ? "en" : "pt")}
-                className="cursor-pointer font-mono text-[#E6C993] transition-colors hover:text-[#FAF7F1]"
+                className="cursor-pointer font-mono text-[#E5C78B] transition-colors hover:text-[#F4EFE6]"
               >
                 {locale === "pt" ? "English Version" : "Versão em Português"}
               </button>
             </div>
           </div>
 
-          <div className="mt-12 flex flex-col justify-between gap-3 border-t border-[#F6F1E7]/10 pt-6 font-mono text-[11px] text-[#8E8174] sm:flex-row">
+          <div className="mt-12 flex flex-col justify-between gap-3 border-t border-[#F4EFE6]/10 pt-6 font-mono text-[11px] text-[#8E8174] sm:flex-row">
             <p>
               © {new Date().getFullYear()} Sult Restaurante.{" "}
               {t(COPY.footer.rights)}
             </p>
-            <p>
-              Botafogo, Rio de Janeiro · Rua das Flores, Cascais
-            </p>
+            <p>Botafogo, Rio de Janeiro · Rua das Flores, Cascais</p>
           </div>
         </div>
       </footer>
@@ -1193,13 +1419,13 @@ export default function SultExperience() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={() => setLightboxIndex(null)}
-            className="fixed inset-0 z-[100] flex items-center justify-center bg-[#13100E]/95 p-4 backdrop-blur-md sm:p-8"
+            className="fixed inset-0 z-[100] flex items-center justify-center bg-[#0A0807]/95 p-4 backdrop-blur-md sm:p-8"
           >
             <button
               type="button"
               onClick={() => setLightboxIndex(null)}
               aria-label="Fechar"
-              className="absolute right-5 top-5 flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-[#F6F1E7]/20 text-[#FAF7F1] transition-colors hover:bg-[#FAF7F1]/10"
+              className="absolute right-5 top-5 flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-[#F4EFE6]/20 bg-[#0D0B0A]/80 text-[#F4EFE6] transition-colors hover:border-[#C8A25B] hover:text-[#E5C78B]"
             >
               <X className="h-5 w-5" />
             </button>
@@ -1214,24 +1440,24 @@ export default function SultExperience() {
                 );
               }}
               aria-label="Anterior"
-              className="absolute left-4 flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-[#F6F1E7]/20 text-[#FAF7F1] transition-colors hover:bg-[#FAF7F1]/10 sm:left-8"
+              className="absolute left-4 flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-[#F4EFE6]/20 bg-[#0D0B0A]/80 text-[#F4EFE6] transition-colors hover:border-[#C8A25B] hover:text-[#E5C78B] sm:left-8"
             >
               <ChevronLeft className="h-5 w-5" />
             </button>
 
             <div
               onClick={(e) => e.stopPropagation()}
-              className="max-w-4xl text-center"
+              className="max-w-5xl text-center"
             >
               <img
                 src={assetUrl(GALLERY_ITEMS[lightboxIndex].src)}
                 alt={t(GALLERY_ITEMS[lightboxIndex].alt)}
-                className="max-h-[76vh] w-auto rounded-xl object-contain shadow-2xl"
+                className="max-h-[76vh] w-auto rounded-2xl border border-[#C8A25B]/25 object-contain shadow-2xl"
               />
-              <p className="mt-4 font-mono text-[10px] uppercase tracking-[0.2em] text-[#B59052]">
+              <p className="mt-4 font-mono text-[10px] uppercase tracking-[0.22em] text-[#C8A25B]">
                 {t(GALLERY_ITEMS[lightboxIndex].location)}
               </p>
-              <p className="mt-1 font-serif text-xl italic text-[#FAF7F1]">
+              <p className="mt-1 font-serif text-2xl italic text-[#F4EFE6]">
                 {t(GALLERY_ITEMS[lightboxIndex].caption)}
               </p>
             </div>
@@ -1243,7 +1469,7 @@ export default function SultExperience() {
                 setLightboxIndex((lightboxIndex + 1) % GALLERY_ITEMS.length);
               }}
               aria-label="Próxima"
-              className="absolute right-4 flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-[#F6F1E7]/20 text-[#FAF7F1] transition-colors hover:bg-[#FAF7F1]/10 sm:right-8"
+              className="absolute right-4 flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-[#F4EFE6]/20 bg-[#0D0B0A]/80 text-[#F4EFE6] transition-colors hover:border-[#C8A25B] hover:text-[#E5C78B] sm:right-8"
             >
               <ChevronRight className="h-5 w-5" />
             </button>

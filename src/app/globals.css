@@ -1,55 +1,63 @@
 @import "tailwindcss";
 
 @theme inline {
-  --font-serif: var(--font-cormorant), Georgia, serif;
+  --font-serif: var(--font-cormorant), Georgia, "Times New Roman", serif;
   --font-sans: var(--font-jakarta), system-ui, -apple-system, sans-serif;
   --font-mono: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
 }
 
 :root {
-  --sult-espresso: #13100e;
-  --sult-espresso-soft: #1b1714;
-  --sult-linen: #f6f1e7;
-  --sult-paper: #faf7f1;
-  --sult-ink: #1d1815;
-  --sult-muted: #635952;
-  --sult-terracotta: #9a3420;
-  --sult-terracotta-dark: #7d2817;
-  --sult-brass: #b59052;
-  --sult-sage: #1f4536;
+  --sult-obsidian: #0d0b0a;
+  --sult-espresso: #14100e;
+  --sult-surface: #1a1512;
+  --sult-parchment: #f4efe6;
+  --sult-parchment-soft: #eae2d4;
+  --sult-ink: #1a1512;
+  --sult-muted-ink: #5a4f46;
+  --sult-brass: #c8a25b;
+  --sult-brass-bright: #e5c78b;
+  --sult-terracotta: #a63a24;
+  --sult-sage: #24503e;
 }
 
-html {
-  background-color: #13100e;
-  color: #f6f1e7;
-  overflow-x: clip;
-}
-
-body {
-  overflow-x: clip;
-}
-
-@keyframes slowKenBurns {
-  0% {
-    transform: scale(1.02) translate3d(0, 0, 0);
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: #0d0b0a;
+    color: #f4efe6;
+    overflow-x: clip;
   }
-  50% {
-    transform: scale(1.08) translate3d(-0.8%, -0.6%, 0);
+
+  body {
+    background-color: #0d0b0a;
+    color: #f4efe6;
+    overflow-x: clip;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
-  100% {
-    transform: scale(1.02) translate3d(0, 0, 0);
+
+  ::selection {
+    background-color: #c8a25b;
+    color: #0d0b0a;
   }
 }
 
-.animate-ken-burns {
-  animation: slowKenBurns 26s ease-in-out infinite;
+.hairline-brass {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(200, 162, 91, 0.4) 20%,
+    rgba(229, 199, 139, 0.78) 50%,
+    rgba(200, 162, 91, 0.4) 80%,
+    transparent 100%
+  );
+  height: 1px;
 }
 
-/* Custom hairline dotted leader for fine-dining menu items */
-.menu-leader {
+.menu-leader-dark {
   background-image: radial-gradient(
     circle,
-    rgba(29, 24, 21, 0.28) 1px,
+    rgba(229, 199, 139, 0.34) 1px,
     transparent 1px
   );
   background-position: bottom 5px left 0;
@@ -57,20 +65,35 @@ body {
   background-repeat: repeat-x;
 }
 
-/* Subtle scrollbar polish */
+@keyframes slowHeroDrift {
+  0% {
+    transform: scale(1.06) translate3d(0, 0, 0);
+  }
+  50% {
+    transform: scale(1.01) translate3d(-0.7%, -0.4%, 0);
+  }
+  100% {
+    transform: scale(1.06) translate3d(0, 0, 0);
+  }
+}
+
+.animate-hero-drift {
+  animation: slowHeroDrift 24s ease-in-out infinite;
+}
+
 ::-webkit-scrollbar {
   width: 8px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #13100e;
+  background: #0d0b0a;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(181, 144, 82, 0.35);
+  background: #2f2620;
   border-radius: 999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(181, 144, 82, 0.58);
+  background: #c8a25b;
 }
